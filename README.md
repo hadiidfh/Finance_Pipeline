@@ -202,14 +202,7 @@ docs/            requirements, design, decisions, runbook, report guide
 evidence/        results of tests, without loan data
 ```
 
-## Known limits and open points
 
-- **No real data yet.** The rules follow the published layout and measurements on the full dataset. The first load of the real sample can still show surprises. The checks are made to stop the run in that case.
-- **Run time and memory with 150,000 loans are unknown.** Only made-up data and one real quarter in a separate tool have been measured.
-- **Open decisions of the owner** are in the [decision log](docs/decision-log.md) §2, for example how to treat loans that are too young for the comparison at age 60.
-- **The public filter has limits.** They are listed in the [decision log](docs/decision-log.md) §5 and must be accepted before anything is published.
-- **October 2025 has no unemployment rate,** because it was never published. Guam, Puerto Rico and the Virgin Islands have no series. The value stays empty.
-- One broker, one machine, no schedule: the data is a fixed release.
 
 ## Documents
 
