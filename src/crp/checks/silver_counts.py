@@ -100,8 +100,9 @@ def value_ranges(ctx: Context) -> list[Check]:
 def loans_without_months(ctx: Context) -> list[Check]:
     """Warn about clean loans without any monthly record. They count as original loans that have not ended."""
     loans = ctx.tables.read(ORIGINATION, ctx.vintages).select("vintage", "loan_id")
-    months = ctx.tables.read(PERFORMANCE, ctx.vintages).select("vintage", "loan_id")
-    failed, checked = loans.join(months, ["vintage", "loan_id"], "left_anti").count(), loans.count()
+    # One row per loan is enough. Otherwise Spark keeps every monthly row in memory to compare with it.
+    with_months = ctx.tables.read(PERFORMANCE, ctx.vintages).select("vintage", "loan_id").distinct()
+    failed, checked = loans.join(with_months, ["vintage", "loan_id"], "left_anti").count(), loans.count()
     detail = f"{failed} of {checked} loans have no monthly record"
     return [
         Check("dq_has_performance", "FR-16", WARN, failed == 0, detail, ORIGINATION, failed=failed, checked=checked)
