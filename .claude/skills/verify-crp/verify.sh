@@ -28,10 +28,10 @@ doctor() {
 fast() {
     local folder="$repository"
     if [[ "$repository" == /mnt/* ]]; then
-        # Python and Spark are many times slower on a Windows drive.
+        # Python and Spark are many times slower on a Windows drive. The file with the keys stays where it is.
         folder="$HOME/.cache/crp-verify"
         mkdir -p "$folder"
-        rsync --archive --delete --exclude .venv --exclude .local "$repository/" "$folder/"
+        rsync --archive --delete --exclude /.env --exclude .venv --exclude .local "$repository/" "$folder/"
     fi
     cd "$folder"
     # The tests can run beside the other runs. That takes two Spark sessions, up to 6 GB together.
