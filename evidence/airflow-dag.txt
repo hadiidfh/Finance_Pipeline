@@ -1,0 +1,8 @@
+.....                                                                    [100%]
+============================= slowest 5 durations ==============================
+20.84s call     tests/dag/test_credit_risk_pipeline.py::test_a_failed_step_gives_a_failed_run[build-silver-7]
+14.27s call     tests/dag/test_credit_risk_pipeline.py::test_a_failed_step_gives_a_failed_run[-14]
+6.16s setup    tests/dag/test_credit_risk_pipeline.py::test_a_failed_step_gives_a_failed_run[-14]
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+5 passed in 44.86s
