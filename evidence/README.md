@@ -8,8 +8,8 @@ All results are from 2027-01-01. The column "Commit" names the version of the co
 
 | File | Command | Result | Data | Commit |
 |---|---|---|---|---|
-| [verify-fast.txt](verify-fast.txt) | `python -m crp verify --suite fast` (Linux, local files) | 9 PASS, 0 FAIL. Tests: 631 passed, 1 skipped. 1,147 s | Simulated | `1120fd2` |
-| [verify-full.txt](verify-full.txt) | `python -m crp verify --suite full` (containers, with Kafka and S3 storage) | 9 PASS, 0 FAIL. Tests: 635 passed, 1 skipped. 1,930 s | Simulated | `1120fd2` |
+| [verify-fast.txt](verify-fast.txt) | `python -m crp verify --suite fast` (Linux, local files) | 9 PASS, 0 FAIL. Tests: 633 passed, 1 skipped. 1,148 s | Simulated | `58d7091` |
+| [verify-full.txt](verify-full.txt) | `python -m crp verify --suite full` (containers, with Kafka and S3 storage) | 9 PASS, 0 FAIL. Tests: 637 passed, 1 skipped. 1,940 s | Simulated | `58d7091` |
 | [clean-install.txt](clean-install.txt) | Commands of the README in an empty Ubuntu 24.04, with a clone of the local repository | Installed, complete run succeeded | Simulated | `8ac2dae` |
 | [readme-kafka.txt](readme-kafka.txt) | Commands of the README with Kafka and S3 storage | Run succeeded, 14 of 14 steps | Simulated | `8ac2dae` |
 | [single-steps.txt](single-steps.txt) | Every step of the DAG as a command of its own, with Kafka and S3 storage, then one complete run | 14 of 14 steps succeeded. 0 of 86 totals (rows and loss) differ from run manual__2027-01-01T00:00:00+00:00 with the same files | Simulated | `8ac2dae` |

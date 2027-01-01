@@ -2,7 +2,7 @@
      pass      ruff check: All checks passed!
      pass      ruff format: 142 files already formatted
      pass      sqlfluff: All Finished!
-     pass      pytest: 631 passed, 1 skipped, 4 deselected in 1139.18s (0:18:59)
+     pass      pytest: 633 passed, 1 skipped, 4 deselected in 1140.19s (0:19:00)
  2 PLANTED ERRORS       PASS
      pass      other content under the same name: rejected with exit code 3
      pass      other content under the same name: the message names the file and the reason
@@ -101,13 +101,13 @@
      pass      files of the repository without private content: 214 of 214
      0 s  add-raw
    143 s  run verify-first
-    22 s  produce verify-again
+    21 s  produce verify-again
     21 s  produce verify-second
    152 s  run verify-second
    107 s  run verify-measures
     32 s  run verify-changed
      0 s  add-raw
-    20 s  run verify-bad
+    19 s  run verify-bad
      0 s  add-raw
-   135 s  run verify-clean
-suite fast, env dev: 9 PASS, 0 FAIL, 0 NOT BUILT, 0 NOT RUN in 1147 seconds
+   134 s  run verify-clean
+suite fast, env dev: 9 PASS, 0 FAIL, 0 NOT BUILT, 0 NOT RUN in 1148 seconds
