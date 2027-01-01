@@ -27,9 +27,10 @@ def require_complete_bronze(ctx: Context) -> None:
 def reconciled_vintages(ctx: Context) -> set[int]:
     """Return the vintages whose latest load has all lines of the files and the expected number of loans (AC-11)."""
     good = set(ctx.settings.vintages)
+    # Conditions as text: F.col needs a running Spark, and as a single step this is the first thing that happens.
     sources = {
-        RECONCILIATION: (F.col("control") == "CTL-01", ("vintage", "name", "item")),
-        DQ_RESULT: (F.col("name") == "dq_loan_count", ("vintage",)),
+        RECONCILIATION: ("control = 'CTL-01'", ("vintage", "name", "item")),
+        DQ_RESULT: ("name = 'dq_loan_count'", ("vintage",)),
     }
     for table, (condition, key) in sources.items():
         if not ctx.tables.exists(table):

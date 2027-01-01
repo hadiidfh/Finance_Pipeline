@@ -3,9 +3,12 @@
 Starting Spark takes about 10 seconds and the complete runs some minutes, so both happen once per test session.
 """
 
+import contextlib
 import json
 import os
 import shutil
+import signal
+import socket
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -15,6 +18,7 @@ import pytest
 from pyspark.sql import SparkSession
 
 import make_fixture
+from crp.common import interrupt
 from crp.common.context import Context
 from crp.common.settings import load_settings
 from crp.common.spark import build_session
@@ -60,6 +64,29 @@ def context_in(
         patch.setenv("CRP_HOME", str(home))
         patch.setenv("CRP_AREA", area)
         return Context(load_settings("dev"), run_id, vintages, source=source, **options)
+
+
+@pytest.fixture
+def press_ctrl_c(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[], None]]:
+    """Press Ctrl+C and catch the interruption, as the library between Python and Spark does."""
+    reader, writer = socket.socketpair()
+    reader.setblocking(False)
+    writer.setblocking(False)
+    monkeypatch.setattr(interrupt, "_reader", reader)
+    monkeypatch.setattr(interrupt, "_writer", writer)
+    interrupt.remember_ctrl_c()
+    # A test run in the background ignores Ctrl+C.
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
+
+    def press() -> None:
+        with contextlib.suppress(KeyboardInterrupt):
+            signal.raise_signal(signal.SIGINT)
+
+    yield press
+    signal.signal(signal.SIGINT, before)
+    signal.set_wakeup_fd(-1)
+    reader.close()
+    writer.close()
 
 
 @pytest.fixture(scope="session")

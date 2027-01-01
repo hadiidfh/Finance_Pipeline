@@ -1,8 +1,10 @@
 """The command python -m crp: options, exit codes and error texts. The whole command is driven by verify."""
 
 import json
+from collections.abc import Callable
 
 import pytest
+from py4j.protocol import Py4JError
 
 import crp.cli
 from crp.common.context import Context
@@ -74,6 +76,18 @@ def test_every_kind_of_failure_has_its_exit_code(
 def test_ctrl_c_ends_without_a_traceback(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     def stop(ctx: Context) -> None:
         raise KeyboardInterrupt
+
+    monkeypatch.setattr("crp.tasks.run_all", stop)
+    assert crp.cli.main(["run", "--source", "files"]) == 130
+    assert last_event(capsys)["event"] == "command_interrupted"
+
+
+def test_an_error_after_ctrl_c_is_an_interruption(
+    press_ctrl_c: Callable[[], None], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def stop(ctx: Context) -> None:
+        press_ctrl_c()
+        raise Py4JError("An error occurred while calling o63.load")
 
     monkeypatch.setattr("crp.tasks.run_all", stop)
     assert crp.cli.main(["run", "--source", "files"]) == 130

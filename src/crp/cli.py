@@ -6,6 +6,7 @@ import traceback
 from pathlib import Path
 
 from crp.common.errors import PipelineError, UsageError
+from crp.common.interrupt import ctrl_c_was_pressed
 from crp.common.log import log_event
 from crp.common.masking import mask_error
 from crp.common.settings import ENVIRONMENTS, load_settings
@@ -24,11 +25,17 @@ def main(arguments: list[str] | None = None) -> int:
     try:
         return _run(options)
     except KeyboardInterrupt:
-        log_event("command_interrupted", command=options.task)
-        return 130
+        return _interrupted(options)
     except Exception as error:  # noqa: BLE001 - every error becomes one masked line and an exit code
+        if ctrl_c_was_pressed():
+            return _interrupted(options)
         log_event("command_failed", command=options.task, error=mask_error(error), place=_place(error))
         return error.exit_code if isinstance(error, PipelineError) else 1
+
+
+def _interrupted(options: argparse.Namespace) -> int:
+    log_event("command_interrupted", command=options.task)
+    return 130
 
 
 def _parser() -> argparse.ArgumentParser:

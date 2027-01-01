@@ -13,6 +13,7 @@ from time import monotonic, sleep
 from crp.checks.records import RUN_LOG, add_records
 from crp.common.context import Context, TaskResult
 from crp.common.errors import NotBuilt, PipelineError, ServiceUnavailable
+from crp.common.interrupt import stop_after_ctrl_c
 from crp.common.log import log_event
 from crp.common.masking import mask_error
 
@@ -74,6 +75,7 @@ def is_built(name: str) -> bool:
 
 def run_task(ctx: Context, name: str) -> None:
     """Run one step, retry connection errors, and record the result in ops.run_log."""
+    stop_after_ctrl_c()
     task = TASKS[name]
     if not is_built(name):
         raise NotBuilt(f"{name} is not built yet, it belongs to {task.built_by}")
@@ -149,8 +151,11 @@ def _with_retries(ctx: Context, name: str, run: Callable[[Context], TaskResult])
     waits = ctx.settings.retry_waits_seconds
     for attempt, wait in enumerate((*waits, None), start=1):
         try:
-            return run(ctx)
+            result = run(ctx)
+            stop_after_ctrl_c()
+            return result
         except Exception as error:
+            stop_after_ctrl_c()
             if not is_connection_error(error):
                 raise
             if wait is None:
