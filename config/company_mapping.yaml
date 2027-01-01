@@ -1,0 +1,6 @@
+# Company names that mean the same company (T-12, CAT-05). Key: the standard name. Values: other spellings in the files.
+# Without an entry, the group is the original name. Never add a name only because it looks similar: some are real mergers.
+# Status: default from docs/data-quality-spec.md §5, waiting for the owner's review.
+EXAMPLE BANK: [EXAMPLE BANK NA]          # exists in the made-up data only
+QUICKEN LOANS: ["QUICKEN LOANS INC.", "QUICKEN LOANS, LLC"]
+PRIMELENDING: [PRIMELENDING A PLAINS CAPITAL CO, "PRIMELENDING, A PLAINSCAPITAL COMPANY"]

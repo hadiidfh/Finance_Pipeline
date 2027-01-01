@@ -1,0 +1,56 @@
+# Settings for the environment "ci". No keys in this file: they come from environment variables (.env.example).
+# ${NAME:-default} is replaced by the environment variable NAME. Business values must be the same in dev, ci and prod
+# (tests/unit/test_settings.py checks that).
+
+environment: ci
+allow_source_files: true          # --source files keeps everything in local folders and needs no Kafka and no S3
+
+# ---- Business values (docs/requirements-and-scope.md §5.3). A change needs a new version of the requirements. ----
+release: "48"
+data_cut_off: 2026-06-30
+vintages: [2007, 2015, 2020]
+limits:
+  low_observations: 100          # BRL-10: fewer loans than this gets the mark
+  public_min_loans: 10           # BRL-18: fewer loans than this is hidden in the public version
+  loss_parts_tolerance: 0.01     # ASM-05, default O4, in dollars
+  status_jump_share: 0.0005      # ASM-05, default O5: warn above 0.05% of the monthly steps
+periods:
+  covid_start: 2020-03-01        # BRL-12, first month inside
+  covid_end: 2023-10-01          # BRL-12, last month inside
+  assistance_plan_start: 2014-01-01   # BRL-11, the plan is not published before this month
+segments:                        # BRL-08
+  ltv_limit: 80
+  fico_middle: 680
+  fico_high: 740
+comparison_age: 60               # BRL-05, loan age in months
+
+# ---- Expected input ----
+expected_loans: {2007: 94, 2015: 209, 2020: 270}   # made-up data, tools/make_fixture.py
+source_files:
+  origination: sample_orig_{vintage}.txt
+  performance: sample_perf_{vintage}.txt
+  mortgage_rate: "weekly,_ending_thursday.csv"
+bls:
+  url: ${CRP_BLS_URL:-https://api.bls.gov/publicAPI/v2/timeseries/data/}
+  first_year: 2007
+  last_year: 2026
+
+# ---- Places ----
+storage:
+  files: ${CRP_HOME:-~/.crp}/ci/${CRP_AREA:-main}/storage
+  kafka: s3a://crp-ci/${CRP_AREA:-main}
+  s3_endpoint: ${CRP_S3_ENDPOINT:-http://seaweedfs:8333}
+folders:
+  export: ${CRP_HOME:-~/.crp}/ci/${CRP_AREA:-main}/export
+  work: ${CRP_HOME:-~/.crp}/ci/${CRP_AREA:-main}/work                  # Kafka checkpoints, made messages and Spark's temporary files
+kafka:
+  bootstrap_servers: ${CRP_KAFKA_SERVERS:-kafka:9092}
+  origination_topic: ci.${CRP_AREA:-main}.loan.origination
+  performance_topic: ci.${CRP_AREA:-main}.loan.performance
+
+# ---- Machine ----
+spark:
+  master: local[2]
+  driver_memory: 1g
+  shuffle_partitions: 4
+retry_waits_seconds: [2, 5, 10]     # waits before attempt 2, 3 and 4 after a connection error
