@@ -9,11 +9,12 @@ It is a portfolio project for data engineering in finance. The focus is on numbe
 | Part | State |
 |---|---|
 | Pipeline from files to Parquet, all measures and checks | Works on **made-up data**, with and without Kafka and S3 storage |
-| Results for real mortgages | **None yet.** The sample files of Freddie Mac have not been loaded |
+| Real sample of Freddie Mac | **Loaded and checked** on a laptop: 150,000 loans, 9,278,440 lines. All control totals match the raw files, and a second run changes nothing ([evidence](evidence/real-sample.txt)) |
+| Results for real mortgages | Not published. They stay private until the owner has approved the [limits of the public version](docs/decision-log.md#5-limits-of-the-public-version) |
 | Server, deployment | Paused, see [docs/tsk-20-status.md](docs/tsk-20-status.md) |
 | Power BI report | Not built. The [report guide](docs/report-guide.md) describes the pages |
 
-No number that this repository produces today says anything about real mortgages.
+No rate, loss or other result in this repository says anything about real mortgages. About the real sample it holds only counts, times, and "match" or "no match".
 
 ## Scope
 
@@ -111,7 +112,7 @@ python -m crp <step> --env dev|ci|prod [--vintage 2007 2015 2020] [--run-id ID] 
 
 The exit code is 0 only when everything succeeded. The [runbook](docs/runbook.md) explains the others and what to do after a failure.
 
-[dags/credit_risk_pipeline.py](dags/credit_risk_pipeline.py) holds the same 14 steps as a DAG for Apache Airflow 3.4, with manual start. It is tested without a server and has not run on one yet, because that belongs to the paused server task.
+[dags/credit_risk_pipeline.py](dags/credit_risk_pipeline.py) holds the same 14 steps as a DAG for Apache Airflow 3.4, with manual start. It is tested without a server. On a laptop, Airflow has started [a complete run](evidence/airflow-run.txt) with made-up data. It has not run on a server yet, because that belongs to the paused server task.
 
 ## What comes out
 
@@ -173,7 +174,7 @@ The real files are **not** in this repository, and must never be: the terms of F
 
 Put the seven files into one folder and run `add-raw --from <folder>`. `check-files` rejects a file with a wrong layout, an empty file, and a file that has changed since an earlier run. The source folder is only read.
 
-Real loan data belongs on the server only, and `--source files` is refused there. Two small tools read real files on their own, without Spark and without code of the pipeline, and print only counts: `tools/control_totals.py` and `tools/recalculate.py`.
+Real loan data needs `--env prod`, with Kafka and the S3 storage. `--source files` is refused there. The [runbook](docs/runbook.md#6-the-real-sample-on-a-laptop) has the commands for a laptop. Two small tools read real files on their own, without Spark and without code of the pipeline, and print only counts: `tools/control_totals.py` and `tools/recalculate.py`.
 
 ## Tests
 

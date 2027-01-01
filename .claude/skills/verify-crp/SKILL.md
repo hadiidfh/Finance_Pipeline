@@ -43,7 +43,7 @@ Both call `python -m crp verify --suite <suite>`, which starts the real command 
 | 7 | PUBLIC FILTER | Groups below 10 loans are hidden, larger ones are shown unless they give a hidden value away. No hidden value can be worked out. The months start when 10 loans are active. The private version is unchanged |
 | 8 | SAVED API RESPONSE | One call to the stand-in, then the saved answer |
 | 9 | PRIVACY | No key, no real loan ID and no source line in outputs, `ops` tables and files of the repository |
-| 10 | CONTROL TOTALS | Only `--suite real --env prod`, on the server and only when the owner asks |
+| 10 | CONTROL TOTALS | Only `--suite real --env prod`, with the real data and only when the owner asks. The commands are in `docs/runbook.md`, section 6 |
 
 Statuses: `PASS`, `FAIL`, `NOT BUILT`, `NOT RUN`. The exit code is 1 if one check failed. A check that could compare nothing has failed, it never passes.
 

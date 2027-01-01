@@ -1,0 +1,55 @@
+Real sample of Freddie Mac, Release 48: 50,000 loans each of 2007, 2015 and 2020.
+Measured on 2027-01-01 on the laptop of the owner, with the code of commit 658fb48.
+The commands are those of docs/runbook.md, section 6, with CRP_DRIVER_MEMORY=1g.
+This file holds counts of lines and loans, times, names of checks, and "match" or "no match". It holds no result.
+
+1. Complete run: succeeded, 14 of 14 steps, 11 min 01 s
+
+   check-files       succeeded    44.7 s   9,278,440 lines read, 0 rejected
+   produce           succeeded   134.2 s   9,278,440 lines sent to Kafka
+   load-bronze       succeeded   109.4 s   9,278,440 rows in Bronze, one for each line
+   fetch-bls         succeeded     0.1 s
+   load-economic     succeeded     3.4 s
+   build-silver      succeeded   180.5 s   9,278,440 rows in Silver, 0 in quarantine
+   check-silver      succeeded    52.5 s
+   build-dimensions  succeeded     7.6 s     150,000 loans
+   build-facts       succeeded    18.5 s   9,128,440 loan months
+   build-measures    succeeded    19.3 s
+   check-gold        succeeded    32.8 s
+   build-public      succeeded    17.0 s
+   export            succeeded    28.3 s
+   close-run         succeeded     1.7 s
+
+   The container of the pipeline used up to 2.2 GiB of memory. Its limit is 2.5 GB. Started as a single step,
+   check-gold used all of it and passed.
+   The answer of the BLS API was saved by an earlier run on the same day, with two requests. This run used it again.
+
+2. Checks and KPIs
+
+   KPI-01 reached: 56 of 56 critical checks passed
+   KPI-02 reached: 0 of 85 totals (rows and loss) differ from the run before with the same files
+   KPI-03 reached: 3 of 3 vintages are loaded and reconciled
+   KPI-04 reached: 3 of 3 vintages have all measures
+   KPI-05 reached: every loan month with a published unemployment rate has it
+   One warning: dq_unemployment_months. BLS published no value for October 2025 (decision O6).
+
+3. Stored tables against the raw files: python -m crp verify --suite real --env prod
+
+   139 of 139 control totals match. For each year: lines, loans, first and last month, loans and losses by exit code,
+   placeholder codes, steps between two states of a loan, and the rows that get a tag.
+
+4. Recalculation from the raw files, without Spark and without code of the pipeline: tools/recalculate.py
+
+   vintage 2007, June 2012: 8 of 8 measures match the export
+   vintage 2015, May 2020: 8 of 8 measures match the export
+   vintage 2020, March 2021: 8 of 8 measures match the export
+
+5. Earlier runs on the same day
+
+   The first two runs stopped at step 12, as they should: dq_public_values found that a hidden value of December 2006 could be
+   worked out. Nothing was exported. The owner then decided that the public version starts later (decision log, D31).
+   With 2 GB for Java, a complete run took 10 min 46 s. The container then used up to 3.2 GiB.
+   The first run with 1 GB for Java stopped at step 7, check-silver. One check could not run: it compared the loans with all
+   9,128,440 monthly rows, and Spark kept these rows in memory. The check now compares with one row per loan. With 1 GB and on the
+   same tables, the old query failed again and the new one took 2.9 s. When the steps of that run were repeated, the old failure
+   still blocked the export, because it was stored under another name. Both mistakes are corrected in the complete run above.
