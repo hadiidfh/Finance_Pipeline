@@ -79,7 +79,7 @@ A step that is started alone cannot go around a failed check:
 | `vantage_score_unused` | The sample now has VantageScores, a column that Silver leaves out (rule T-14) | The owner decides whether the column is needed |
 | `dq_unemployment_*`, `dq_mortgage_rate_*` | A series is missing, there are double rows, or a value cannot be read | Look at the saved response or file. Ask BLS again with `--refresh-bls` |
 | All checks of the layer `gold` | Totals, groups or keys do not fit together | An error in the code or in a SQL file |
-| `dq_public_values` | A hidden value could be worked out from the public version | Neither version is exported. The message names the tables |
+| `dq_public_values` | A hidden value could be worked out from the public version | Neither version is exported. The message names the tables. [Decision log](decision-log.md) §5 explains when this happens although the data is right |
 
 A warning (`severity` = `warn`) does not stop a run. Read the warnings of the first run with real data and decide on the open questions in the [decision log](decision-log.md).
 

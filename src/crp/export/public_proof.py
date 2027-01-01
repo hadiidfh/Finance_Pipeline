@@ -8,9 +8,10 @@ This module shares no decision logic with hidden_values.py, so that it can find 
 
 from collections import Counter, defaultdict
 from collections.abc import Iterable
+from datetime import date
 from decimal import Decimal
 from fractions import Fraction
-from itertools import pairwise
+from itertools import pairwise, takewhile
 
 from crp.export.agg_rows import AggRow, RowId
 
@@ -31,10 +32,14 @@ ONE_VALUE = "a reader can work it out: only one value is possible"
 def prove_public(private_rows: Iterable[AggRow], public_rows: Iterable[AggRow], min_loans: int) -> list[str]:
     """Return one text per problem, without any hidden value. An empty list means that the public version is proven."""
     private_list, public_list = list(private_rows), list(public_rows)
+    early = _early_months(private_list, min_loans)
+    private_list = [row for row in private_list if _month_of(row) not in early]
     private = {row.row_id: row for row in private_list}
     public = {row.row_id: row for row in public_list}
 
-    findings = _find_other_rows(private_list, public_list, private, public)
+    too_early = "is public, but fewer than {} loans were active until then"
+    findings = [_text(row.row_id, too_early.format(min_loans)) for row in public_list if _month_of(row) in early]
+    findings = findings or _find_other_rows(private_list, public_list, private, public)
     if findings:
         return sorted(findings)
     findings += _find_wrong_contents(private, public)
@@ -62,6 +67,19 @@ def _text(row_id: RowId, reason: str) -> str:
 
 
 # --- The public rows are the private rows, with the right ones hidden ---
+
+
+def _early_months(private_rows: list[AggRow], min_loans: int) -> set[date]:
+    """The first months, until enough loans are active. The public version starts after them (D31)."""
+    active: Counter[date] = Counter()
+    for row in private_rows:
+        if row.table == DELINQUENCY and row.measure == "active_loans":
+            active[row.grain[1]] += int(row.numerator or 0)
+    return set(takewhile(lambda month: active[month] < min_loans, sorted(active)))
+
+
+def _month_of(row: AggRow) -> date | None:
+    return row.grain[1] if row.table in (DELINQUENCY, STATE) else None
 
 
 def _find_other_rows(private_list: list[AggRow], public_list: list[AggRow], private: Rows, public: Rows) -> list[str]:

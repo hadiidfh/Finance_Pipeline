@@ -4,6 +4,7 @@ A second version of the measures that may be shown to outsiders. Values from few
 
 ## Sub-features
 
+- `start` leaves out the first months, until 10 loans are active (decision log, D31).
 - `hide` empties value, numerator, denominator and loans of a small group.
 - `protect` hides more values until no hidden one can be worked out, also across tables.
 - `prove` stops both exports if one value could still be worked out.
@@ -19,6 +20,7 @@ A second version of the measures that may be shown to outsiders. Values from few
 Preconditions: [a complete run](complete-run.md).
 
 - **Hidden and shown.** Read `pub_loss_segment.parquet` and `agg_loss_segment.parquet`. Every rate, average, severity and total from 1 to 9 loans has `is_hidden` = true and no number. Every row with 10 or more loans equals the private row, or was hidden to protect another one.
+- **Start.** `agg_delinquency_month` and `agg_state_month` have February 2007, in which 4 made-up loans are active. `pub_delinquency_month` and `pub_state_month` start in March 2007 and have every later month.
 - **Counts stay.** Rows with `measure_type` = `count` are never hidden (FR-18).
 - **Columns.** No file in `export/public` has a column `loan_id`, `loan_key`, `record_key` or `raw_line`.
 - **Proof.** Check 7 of the suite `fast` does this for all seven tables, and solves the sums without the code of the pipeline.

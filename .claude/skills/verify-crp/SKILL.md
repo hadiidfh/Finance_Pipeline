@@ -40,7 +40,7 @@ Both call `python -m crp verify --suite <suite>`, which starts the real command 
 | 4 | IDEMPOTENCY | A second run and a file that is sent twice change no row, no measure and no loss |
 | 5 | BUSINESS RULES | The worked examples return the documented values. All seven tables of measures equal a second calculation in plain Python |
 | 6 | TRACE | Every measure leads to its source files, their checksum and the run that loaded them |
-| 7 | PUBLIC FILTER | Groups below 10 loans are hidden, larger ones are shown unless they give a hidden value away. No hidden value can be worked out. The private version is unchanged |
+| 7 | PUBLIC FILTER | Groups below 10 loans are hidden, larger ones are shown unless they give a hidden value away. No hidden value can be worked out. The months start when 10 loans are active. The private version is unchanged |
 | 8 | SAVED API RESPONSE | One call to the stand-in, then the saved answer |
 | 9 | PRIVACY | No key, no real loan ID and no source line in outputs, `ops` tables and files of the repository |
 | 10 | CONTROL TOTALS | Only `--suite real --env prod`, on the server and only when the owner asks |

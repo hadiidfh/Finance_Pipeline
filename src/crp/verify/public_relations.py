@@ -6,6 +6,7 @@ the sums that connect the shown ones, and not from the fact that a number of loa
 
 from collections import defaultdict
 from collections.abc import Iterable, Iterator
+from datetime import date
 from decimal import Decimal
 from fractions import Fraction
 from typing import NamedTuple
@@ -49,6 +50,19 @@ class Relation(NamedTuple):
 
 
 Cells = dict[Cell, Facts]
+
+
+def without_early_months(private: dict[str, list[dict]]) -> dict[str, list[dict]]:
+    """Leave out the months that the public version must not have (D31). Here the loans of the states are counted."""
+    active: dict[date, int] = defaultdict(int)
+    for row in private["state_month"]:
+        if row["measure"] == "active_loans":
+            active[row["month_key"]] += row["loans_behind"]
+    start = min((month for month in active if active[month] >= MIN_LOANS), default=date.max)
+    return {
+        name: [row for row in rows if "month_key" not in row or row["month_key"] >= start]
+        for name, rows in private.items()
+    }
 
 
 def cells_of(private: dict[str, list[dict]], public: dict[str, list[dict]]) -> Cells:

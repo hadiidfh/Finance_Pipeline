@@ -8,11 +8,13 @@ from crp.checks.records import DQ_RESULT, RECONCILIATION, RUN_INPUT, RUN_LOG, SO
 from crp.common.context import Context
 from crp.export.agg_rows import AggRow
 from crp.gold.grains import MEASURES
-from unit.made_up_rows import Shape, aggregate, random_loans
+from unit.made_up_rows import Shape, aggregate, count, in_month, random_loans, state, vintage_month
 
 # This world has values from 9 and from 10 loans for all four kinds of measures, and its public version can be proven.
 SEED = 20
 SHAPE = Shape(vintages=3, segments=7, states=5, months=12, loans=(60, 160), late=0.15)
+# The first vintage starts with 6 loans. That is too few for the public version, which leaves this month out.
+EARLY_MONTH = date(2006, 12, 1)
 EARLIER_RUN = "earlier-run"
 OTHER_RUN = "other-run"
 LOAN_ID = "F07Q19900001"
@@ -35,6 +37,8 @@ _ORIGIN = ", run_id string, release string, data_cut_off date"
 
 def measures() -> list[AggRow]:
     rows = aggregate(random_loans(random.Random(SEED), SHAPE))
+    rows += in_month([*state("S0", 6, 0, 0), *vintage_month(2007, 6, 0, 0)], EARLY_MONTH)
+    rows.append(count("agg_state_month", ("S0", EARLY_MONTH), "active_loans", 6))
     months = {row.grain for row in rows if row.table == "agg_state_month"}
     economy = [
         AggRow("agg_state_month", grain, name, "economic", None, None, 0, Decimal("0.051000"))

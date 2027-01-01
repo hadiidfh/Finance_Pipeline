@@ -1,10 +1,11 @@
 """Choose the values that the public version hides (BRL-18, AC-36).
 
+The version starts with the first month in which enough loans are active (D31).
 First every small value is hidden. Then more values are hidden until no hidden one can be worked out from the values
 that stay visible. public_proof.py checks the result with other methods. Do not share decision logic between the two.
 """
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from datetime import date
 from itertools import permutations
@@ -19,6 +20,21 @@ LOSS_CELL = ("total_loss", "average_loss", "severity")
 RATE_30, RATE_90 = "rate_30_plus_loans", "rate_90_plus_loans"
 BALANCE_30, BALANCE_90 = "rate_30_plus_balance", "rate_90_plus_balance"
 ALL_LOANS = 0
+MONTH_TABLES = ("agg_delinquency_month", "agg_state_month")
+
+
+def without_early_months(rows: Iterable[AggRow], min_loans: int) -> list[AggRow]:
+    """Leave out the months before the first one in which enough loans are active, all vintages together.
+
+    At that time no loan can be 90 days late yet, so hiding such a rate would not keep it secret (D31).
+    """
+    rows = list(rows)
+    active: Counter[date] = Counter()
+    for row in rows:
+        if row.table == "agg_delinquency_month" and row.measure == "active_loans":
+            active[row.grain[1]] += row.loans_behind or 0
+    start = min((month for month, loans in active.items() if loans >= min_loans), default=date.max)
+    return [row for row in rows if row.table not in MONTH_TABLES or row.grain[1] >= start]
 
 
 def choose_hidden(rows: Iterable[AggRow], min_loans: int) -> set[RowId]:

@@ -89,6 +89,7 @@ All of them are built and wait for approval.
 | D19 | Balance rates in the public version | They never show dollars. With them a reader could work out the balance of a few loans |
 | D26 | `age_complete` | It looks at every loan of the vintage, as TR-05 says, also in the rows of a single segment. `loans_below_age` counts the loans of the row's own segment |
 | D27 | A group of 10 loans in the made-up data | It was expected to be shown in the public curve. That was a mistake in the expected results: with only the two smaller groups hidden, their rates follow from the shown values. BRL-18 asks to hide another value then. The second calculation of `verify` found it |
+| D31 | The first months of the public version | **Decided by the owner on 2027-01-01.** It starts with the first month in which 10 or more loans are active, all vintages together. In the sample this is January 2007, and December 2006 is left out (Measured). No loan can be 90 days late in its first month, so a reader would know that rate although it is hidden. The private version keeps every month. The proof counts the loans again and accepts no other missing month |
 
 **Technology**
 
