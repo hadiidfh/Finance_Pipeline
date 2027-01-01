@@ -17,6 +17,7 @@ from conftest import context_in
 from crp.checks import check_gold, check_silver, gold_totals
 from crp.checks.check import BLOCK, run_checks
 from crp.checks.records import DQ_RESULT, RECONCILIATION, RUN_INPUT
+from crp.checks.silver_counts import loans_without_months
 from crp.common.context import Context
 from crp.common.errors import CheckFailed
 from crp.common.tables import Tables
@@ -357,6 +358,15 @@ def test_a_warning_does_not_stop_the_run(built: Context) -> None:
     warnings = {row["name"] for row in results.where("severity = 'warn' AND NOT passed AND kind = 'check'").collect()}
     assert warnings >= {"dq_loss_code", "dq_exit_last", "dq_loss_parts", "dq_known_codes", "dq_status_step"}
     assert results.where("severity = 'block' AND NOT passed AND kind = 'check'").count() == 0
+
+
+def test_a_loan_without_any_month_is_a_warning(built: Context) -> None:
+    """The loan counts once, however many months it had."""
+    (before,) = loans_without_months(built)
+    loan_id = built.tables.read(PERFORMANCE, [2015]).groupBy("loan_id").count().where("count > 1").first()["loan_id"]
+    built.tables = ChangedTables(built, PERFORMANCE, lambda rows: rows.where(F.col("loan_id") != loan_id))
+    (after,) = loans_without_months(built)
+    assert (after.failed - before.failed, after.checked, after.passed) == (1, before.checked, False)
 
 
 def test_no_result_quotes_a_loan(built: Context) -> None:

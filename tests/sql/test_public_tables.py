@@ -15,7 +15,7 @@ from crp.checks.records import DQ_RESULT
 from crp.common.context import Context
 from crp.common.errors import CheckFailed
 from crp.export import build_public
-from crp.export.hidden_values import choose_hidden
+from crp.export.hidden_values import choose_hidden, without_early_months
 from crp.gold import sql_files
 from crp.gold.grains import MEASURES
 
@@ -54,10 +54,11 @@ def copy(published: Context, tmp_path: Path, forget_tables: None) -> Context:
 
 
 def pairs(ctx: Context, table: str) -> list[tuple[dict, dict]]:
-    """Every private row with its public row."""
+    """Every private row with its public row. The first month has too few loans and is not public."""
     keys = [*MEASURES[table], "measure"]
     public = {tuple(row[key] for key in keys): row.asDict() for row in content(ctx, f"pub_{table[4:]}")}
-    private_rows = content(ctx, table)
+    early = made_up_gold.EARLY_MONTH
+    private_rows = [row for row in content(ctx, table) if "month_key" not in row or row["month_key"] != early]
     assert len(public) == len(private_rows)
     return [(row.asDict(), public[tuple(row[key] for key in keys)]) for row in private_rows]
 
@@ -99,6 +100,16 @@ def test_counts_and_economic_values_are_always_shown(published: Context) -> None
     assert not any(row["is_hidden"] for row in shown)
 
 
+@pytest.mark.tc(36)
+@pytest.mark.parametrize("table", ["delinquency_month", "state_month"])
+def test_the_months_start_when_enough_loans_are_active(published: Context, table: str) -> None:
+    private, public = (
+        {row["month_key"] for row in content(published, f"{version}_{table}")} for version in ("agg", "pub")
+    )
+    assert private - public == {made_up_gold.EARLY_MONTH}
+    assert len(public) == made_up_gold.SHAPE.months
+
+
 @pytest.mark.parametrize("table", MEASURES)
 def test_public_columns_have_the_types_of_the_private_ones(published: Context, table: str) -> None:
     private, public = (dict(published.tables.read(f"gold.{name}").dtypes) for name in (table, f"pub_{table[4:]}"))
@@ -136,6 +147,15 @@ class Mistake(NamedTuple):
 
 # The proof stops at the first kind of problem, so each group holds mistakes that it finds together.
 MISTAKES = {
+    "the first month is public": [
+        Mistake(
+            f"{table}_month",
+            "    LEFT SEMI JOIN public_months AS months ON agg.month_key = months.month_key\n",
+            "",
+            f"^agg_{table}_month .*2006-12-01.* fewer than 10 loans were active",
+        )
+        for table in ("delinquency", "state")
+    ],
     "rows are missing": [
         Mistake(
             "forbearance_year", "FROM marked", "FROM marked WHERE NOT is_hidden", "^agg_forbearance_year .* missing"
@@ -197,9 +217,10 @@ def test_a_mistake_in_the_sql_is_found(
     copy: Context, make_mistakes: Callable[[list[Mistake]], None], group: str
 ) -> None:
     make_mistakes(MISTAKES[group])
-    hidden = choose_hidden(made_up_gold.measures(), copy.settings.limits.public_min_loans)
+    limit = copy.settings.limits.public_min_loans
+    shared = without_early_months(made_up_gold.measures(), limit)
     for mistake in MISTAKES[group]:
-        build_public._write_public_table(copy, f"agg_{mistake.table}", hidden)
+        build_public._write_public_table(copy, f"agg_{mistake.table}", shared, choose_hidden(shared, limit))
     findings = build_public.find_leaks(copy)
     not_found = [mistake for mistake in MISTAKES[group] if not any(re.search(mistake.finding, f) for f in findings)]
     assert not_found == []

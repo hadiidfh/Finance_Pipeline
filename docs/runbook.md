@@ -53,7 +53,7 @@ PY
 | Only one vintage has to be loaded again | `python -m crp run --vintage 2015 ...` The measures are calculated for all vintages |
 | Only a business rule or a limit changed | `python -m crp run --mode measures-only ...` It starts from Silver |
 | One step was repeated by hand or by Airflow | Use the same `--run-id`. The latest result of a check counts |
-| "Java heap space", or the container was stopped with exit code 137 | The memory was too small. Run one vintage after the other (`--vintage 2007`, then the next), or raise `spark.driver_memory` in `config/<environment>.yaml`. Java needs about 1 GB more than this value |
+| "Java heap space", "Not enough memory to build and broadcast the table", or the container was stopped with exit code 137 | The memory was too small. Run one vintage after the other (`--vintage 2007`, then the next), or raise `spark.driver_memory` in `config/<environment>.yaml`. Java needs about 1 GB more than this value |
 
 "Another run is active in the area" means that a second `run` was started for the same tables. Wait for the first one.
 
@@ -79,7 +79,8 @@ A step that is started alone cannot go around a failed check:
 | `vantage_score_unused` | The sample now has VantageScores, a column that Silver leaves out (rule T-14) | The owner decides whether the column is needed |
 | `dq_unemployment_*`, `dq_mortgage_rate_*` | A series is missing, there are double rows, or a value cannot be read | Look at the saved response or file. Ask BLS again with `--refresh-bls` |
 | All checks of the layer `gold` | Totals, groups or keys do not fit together | An error in the code or in a SQL file |
-| `dq_public_values` | A hidden value could be worked out from the public version | Neither version is exported. The message names the tables |
+| `dq_public_values` | A hidden value could be worked out from the public version | Neither version is exported. The message names the tables. [Decision log](decision-log.md) §5 explains when this happens although the data is right |
+| "The check could not run", with the name of a function such as `loans_without_months` | For example too little memory. The check counts as failed | Remove the cause, then repeat the step with the same `--run-id`, and the steps after it |
 
 A warning (`severity` = `warn`) does not stop a run. Read the warnings of the first run with real data and decide on the open questions in the [decision log](decision-log.md).
 
@@ -100,3 +101,25 @@ The raw area is the source of truth. Bronze, Silver, Gold and the export can be 
 3. Compare `KPI-02` in `ops.dq_result`: 0 differences to the last successful run with the same files. If the run records were lost too, compare the exported measures with the last export.
 
 This was tested on made-up data: `tests/integration/test_run.py` keeps only the raw area, builds everything again in an empty place, and finds the same rows in every table and in the export. A restore on the server belongs to TSK-20 and has not been done.
+
+## 6. The real sample on a laptop
+
+The owner allowed this on 2027-01-01 ([decision log](decision-log.md), S8). It needs Docker, the seven files of the [README](../README.md#source-data) in one folder, and `.env` with two storage keys of your own and the BLS key. The first folder below holds these files and is only read. The second one is for the results.
+
+```bash
+export CRP_DRIVER_MEMORY=1g
+alias crp-compose="docker compose -f compose.yaml -f compose.dev.yaml"
+crp-compose build pipeline
+crp-compose up --detach --wait kafka seaweedfs
+crp-compose run --rm --volume "/path/to/the/files:/source:ro" pipeline python -m crp add-raw --env prod --from /source
+crp-compose run --rm pipeline python -m crp run --env prod
+crp-compose run --rm pipeline python -m crp verify --suite real --env prod
+crp-compose run --rm --volume "/path/to/a/private/folder:/private" pipeline cp -r /srv/crp/export /private
+crp-compose down
+```
+
+- `verify --suite real` counts the raw files again without Spark and compares them with the stored tables. It prints only "match" or "no match".
+- The raw files, the tables and the messages stay in the volumes of Docker. `crp-compose down --volumes` deletes them.
+- **The results are private, also the public version.** Nothing of them belongs into Git, an issue or a chat before the owner has approved the limits of the public version (decision log §5).
+
+Measured on a laptop with 16 GB of memory, of which Docker had 7.8 GB: a complete run takes about 11 minutes, and the three containers stay within 4 GB. On the disk, Docker needed about 8 GB after five runs: 5 GB for the images, 3 GB for the files, the messages and the tables. The results are in [evidence](../evidence/real-sample.txt).

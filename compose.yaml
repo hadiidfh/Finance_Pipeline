@@ -71,6 +71,7 @@ services:
       CRP_S3_SECRET_KEY: ${CRP_S3_SECRET_KEY:-}
       BLS_API_KEY: ${BLS_API_KEY:-}
       CRP_AREA: ${CRP_AREA:-main}
+      CRP_DRIVER_MEMORY: ${CRP_DRIVER_MEMORY:-}
     volumes:
       - pipeline-home:/srv/crp
     depends_on:

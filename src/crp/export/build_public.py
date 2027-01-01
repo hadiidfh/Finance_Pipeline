@@ -10,7 +10,7 @@ from pyspark.sql.types import StructType
 from crp.checks.check import BLOCK, INFO, Check, finish_checks
 from crp.common.context import Context, TaskResult
 from crp.export.agg_rows import AggRow, RowId
-from crp.export.hidden_values import choose_hidden
+from crp.export.hidden_values import choose_hidden, without_early_months
 from crp.export.public_proof import prove_public
 from crp.gold.grains import MEASURES
 from crp.gold.sql_files import make_views, select_from_file
@@ -25,11 +25,13 @@ _EMPTY_WHEN_HIDDEN = {"low_observations", "loans_below_age", "late_entry_loans",
 def run(ctx: Context) -> TaskResult:
     """Write the seven pub_ tables, read them back and prove them. A finding stops the run before the export."""
     private = _read_measures(ctx, "agg")
-    hidden = choose_hidden(private, ctx.settings.limits.public_min_loans)
+    limit = ctx.settings.limits.public_min_loans
+    shared = without_early_months(private, limit)
+    hidden = choose_hidden(shared, limit)
     for table in MEASURES:
-        _write_public_table(ctx, table, hidden)
+        _write_public_table(ctx, table, shared, hidden)
 
-    checked = Counter(row.table for row in private)
+    checked = Counter(row.table for row in shared)
     hidden_rows = Counter(row_id.table for row_id in hidden)
     counts = [
         Check(
@@ -56,7 +58,7 @@ def run(ctx: Context) -> TaskResult:
         checked=len(private),
     )
     finish_checks(ctx, "public", [*counts, proof])
-    return TaskResult(rows_in=len(private), rows_out=len(private))
+    return TaskResult(rows_in=len(private), rows_out=len(shared))
 
 
 def find_leaks(ctx: Context) -> list[str]:
@@ -93,8 +95,11 @@ def _read_measures(ctx: Context, version: str) -> list[AggRow]:
     return rows
 
 
-def _write_public_table(ctx: Context, table: str, hidden: Iterable[RowId]) -> None:
+def _write_public_table(ctx: Context, table: str, shared: Iterable[AggRow], hidden: Iterable[RowId]) -> None:
     make_views(ctx, [_stored(table)])
+    if "month_key" in MEASURES[table]:
+        months = sorted({(row.grain[1],) for row in shared if row.table == table})
+        ctx.spark.createDataFrame(months, "month_key date").createOrReplaceTempView("public_months")
     keys = [*MEASURES[table], "measure"]
     fields = ctx.tables.read(_stored(table)).schema
     rows = [(*row_id.grain, row_id.measure) for row_id in hidden if row_id.table == table]

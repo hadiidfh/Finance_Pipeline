@@ -27,7 +27,7 @@
 
 6. Sort `dim_segment[segment_name]` by `segment_key` (*Column tools* → *Sort by column*).
 
-For the public report, import `export/public/` instead. The tables are called `pub_...`, and each has the extra column `is_hidden`. Do not import both folders into one file.
+For the public report, import `export/public/` instead. The tables are called `pub_...`, and each has the extra column `is_hidden`. Do not import both folders into one file. The months of the public tables start when 10 or more loans are active, so the sample starts in January 2007 there, and in December 2006 in the private tables (decision log, D31).
 
 ## 2. Measures
 

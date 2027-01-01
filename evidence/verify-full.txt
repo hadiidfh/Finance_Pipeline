@@ -1,12 +1,10 @@
- Volume crp-verify_pipeline-home  Creating
- Volume crp-verify_pipeline-home  Created
- Container crp-verify-seaweedfs-1  Running
  Container crp-verify-kafka-1  Running
+ Container crp-verify-seaweedfs-1  Running
  1 TESTS                PASS
      pass      ruff check: All checks passed!
-     pass      ruff format: 141 files already formatted
+     pass      ruff format: 142 files already formatted
      pass      sqlfluff: All Finished!
-     pass      pytest: 623 passed, 1 skipped in 1225.34s (0:20:25)
+     pass      pytest: 635 passed, 1 skipped in 1205.18s (0:20:05)
  2 PLANTED ERRORS       PASS
      pass      other content under the same name: rejected with exit code 3
      pass      other content under the same name: the message names the file and the reason
@@ -51,11 +49,11 @@
      pass      gold.fact_state_economy_month: rows with the same content: 12,636 of 12,636
      pass      gold.pub_default_curve: rows with the same content: 1,944 of 1,944
      pass      gold.pub_default_outcome: rows with the same content: 184 of 184
-     pass      gold.pub_delinquency_month: rows with the same content: 1,952 of 1,952
+     pass      gold.pub_delinquency_month: rows with the same content: 1,944 of 1,944
      pass      gold.pub_exit: rows with the same content: 27 of 27
      pass      gold.pub_forbearance_year: rows with the same content: 253 of 253
      pass      gold.pub_loss_segment: rows with the same content: 168 of 168
-     pass      gold.pub_state_month: rows with the same content: 2,125 of 2,125
+     pass      gold.pub_state_month: rows with the same content: 2,115 of 2,115
      pass      silver.loan_origination: rows with the same content: 570 of 570
      pass      silver.loan_performance: rows with the same content: 5,945 of 5,945
      pass      silver.mortgage_rate_week: rows with the same content: 1,017 of 1,017
@@ -90,8 +88,8 @@
      pass      source files found for the run verify-measures: 6 of 6
  7 PUBLIC FILTER        PASS
      pass      examples of small and large groups: 10 of 10
-     pass      public rows equal to the private row, or hidden and empty: 6,653 of 6,653
-     pass      2,438 hidden values, none can be derived; cells: 5,803 of 5,803
+     pass      public rows equal to the private row, or hidden and empty: 6,635 of 6,635
+     pass      2,429 hidden values, none can be derived; cells: 5,789 of 5,789
      pass      private tables without a commit while build-public and export ran: 26 of 26
      pass      files in the public export without loans: 12 of 12
  8 SAVED API RESPONSE   PASS
@@ -102,16 +100,16 @@
      pass      outputs of commands without private content: 9 of 9
      pass      ops tables without private content: 5 of 5
      pass      files of the test areas without a key: 1,126 of 1,126
-     pass      files of the repository without private content: 183 of 183
+     pass      files of the repository without private content: 194 of 194
      1 s  add-raw
-   156 s  run verify-first
+   152 s  run verify-first
     24 s  produce verify-again
     24 s  produce verify-second
-   158 s  run verify-second
-   122 s  run verify-measures
+   159 s  run verify-second
+   120 s  run verify-measures
     36 s  run verify-changed
      1 s  add-raw
-    20 s  run verify-bad
+    21 s  run verify-bad
      1 s  add-raw
-   151 s  run verify-clean
-suite full, env ci: 9 PASS, 0 FAIL, 0 NOT BUILT, 0 NOT RUN in 1962 seconds
+   147 s  run verify-clean
+suite full, env ci: 9 PASS, 0 FAIL, 0 NOT BUILT, 0 NOT RUN in 1930 seconds

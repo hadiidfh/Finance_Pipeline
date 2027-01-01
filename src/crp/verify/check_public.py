@@ -12,7 +12,7 @@ import pyarrow.parquet as pq
 
 from crp.verify.check_rules import compare_examples
 from crp.verify.outcome import Part, compared, failed, not_built
-from crp.verify.public_relations import GRAINS, LOAN_RATES, MIN_LOANS, cells_of, leaks_of
+from crp.verify.public_relations import GRAINS, LOAN_RATES, MIN_LOANS, cells_of, leaks_of, without_early_months
 from crp.verify.scenario import Scenario
 from crp.verify.stored_tables import commit_times
 
@@ -30,7 +30,7 @@ def check(scenario: Scenario) -> Iterator[Part]:
     if scenario.can_run("build-public"):
         examples = [e for e in scenario.data.expected["examples"] if e["table"].startswith("gold.pub_")]
         yield compare_examples("examples of small and large groups", scenario, examples)
-        private = {name: scenario.table("second", f"gold.agg_{name}") for name in GRAINS}
+        private = without_early_months({name: scenario.table("second", f"gold.agg_{name}") for name in GRAINS})
         public = {name: scenario.table("second", f"gold.pub_{name}") for name in GRAINS}
         yield compare_public(private, public)
         cells = cells_of(private, public)

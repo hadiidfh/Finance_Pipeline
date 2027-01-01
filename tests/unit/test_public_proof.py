@@ -3,6 +3,7 @@
 import random
 from collections import defaultdict
 from collections.abc import Iterator
+from datetime import date
 from itertools import product
 
 import pytest
@@ -13,6 +14,7 @@ from made_up_rows import (
     aggregate,
     count,
     curve,
+    in_month,
     loss_cell,
     net_loss,
     publish,
@@ -23,7 +25,7 @@ from made_up_rows import (
 )
 
 from crp.export.agg_rows import AggRow, RowId
-from crp.export.hidden_values import choose_hidden
+from crp.export.hidden_values import choose_hidden, without_early_months
 from crp.export.public_proof import prove_public
 
 pytestmark = pytest.mark.tc(36)
@@ -37,7 +39,7 @@ MIXED_WORLD = Shape(vintages=2, segments=4, states=5, months=6, loans=(20, 70), 
 
 
 def prove(rows: list[AggRow], hidden: set[RowId], min_loans: int = LIMIT) -> list[str]:
-    return prove_public(rows, publish(rows, hidden), min_loans)
+    return prove_public(rows, publish(without_early_months(rows, min_loans), hidden), min_loans)
 
 
 def curve_cells(vintage: int, segments: list[int], ages: list[int]) -> set[RowId]:
@@ -182,6 +184,30 @@ def test_month_in_a_year_without_any_default_is_reported() -> None:
     assert all("rate_90_plus_loans" in finding for finding in findings)
 
 
+def first_months(loans: int) -> list[AggRow]:
+    """A vintage that starts in December 2014 with a few loans. Its first default is in 2015."""
+    first = [*state("CA", loans - 2, 0, 0), *state("TX", 2, 0, 0), *vintage_month(2015, loans, 0, 0)]
+    later = [*state("CA", 80, 11, 4), *state("TX", 30, 5, 2), *vintage_month(2015, 110, 16, 6)]
+    return [*in_month(first, date(2014, 12, 1)), *later]
+
+
+def test_a_first_month_with_9_loans_must_be_left_out() -> None:
+    rows = first_months(9)
+    hidden = choose_hidden(rows, LIMIT)
+    assert prove(rows, hidden) == []
+    shown = prove_public(rows, publish(rows, hidden), LIMIT)
+    assert len(shown) == len([row for row in rows if row.grain[1] == date(2014, 12, 1)])
+    assert all("2014-12-01" in finding and "fewer than 10 loans" in finding for finding in shown)
+
+
+def test_a_first_month_with_10_loans_must_not_be_left_out() -> None:
+    rows = first_months(10)
+    later = [row for row in rows if row.grain[1] != date(2014, 12, 1)]
+    findings = prove_public(rows, publish(later, choose_hidden(later, LIMIT)), LIMIT)
+    assert len(findings) == len(rows) - len(later)
+    assert all("is missing in the public version" in finding for finding in findings)
+
+
 def test_tables_that_disagree_are_reported() -> None:
     rows = [*state("GU", 20, 3, 0), *state("CA", 80, 11, 0), *vintage_month(2015, 100, 15, 0)]
     assert "do not add up" in prove(rows, set())[0]
@@ -313,7 +339,7 @@ def test_chosen_months_are_safe_by_brute_force() -> None:
     rng = random.Random(9900002)
     checked = 0
     for case in range(1500):
-        rows = random_month(rng)
+        rows = without_early_months(random_month(rng), 3)
         hidden = choose_hidden(rows, 3)
         rates = {cell for cell in hidden if cell.measure in LATE}
         if rates and not prove(rows, hidden, 3):

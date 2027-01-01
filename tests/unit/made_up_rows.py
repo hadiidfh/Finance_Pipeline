@@ -79,6 +79,11 @@ def late_rates(table: str, key: object, month: date, loans: int, late_30: int, l
     ]
 
 
+def in_month(rows: Iterable[AggRow], month: date) -> list[AggRow]:
+    """The same numbers in another month. Rows that belong to no month are left out."""
+    return [item._replace(grain=(item.grain[0], month)) for item in rows if item.grain[1] == MONTH]
+
+
 def state(key: str, loans: int, late_30: int, late_90: int) -> list[AggRow]:
     return late_rates("agg_state_month", key, MONTH, loans, late_30, late_90)
 

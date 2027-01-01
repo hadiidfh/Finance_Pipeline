@@ -1,6 +1,7 @@
 """BRL-18: which values the public version hides."""
 
 import random
+from datetime import date
 
 import pytest
 from made_up_rows import (
@@ -19,7 +20,7 @@ from made_up_rows import (
 )
 
 from crp.export.agg_rows import AggRow, RowId
-from crp.export.hidden_values import choose_hidden
+from crp.export.hidden_values import choose_hidden, without_early_months
 from crp.export.public_proof import prove_public
 
 pytestmark = pytest.mark.tc(36)
@@ -52,6 +53,30 @@ def hidden_losses(rows: list[AggRow]) -> set[tuple]:
 
 def assert_proven(rows: list[AggRow]) -> None:
     assert prove_public(rows, publish(rows, choose_hidden(rows, LIMIT)), LIMIT) == []
+
+
+# --- The first months ---
+
+
+@pytest.mark.parametrize(
+    ("loans", "public_months"),
+    [
+        ({2007: [9, 10, 12]}, {2, 3}),
+        ({2007: [6, 12], 2015: [4, 0]}, {1, 2}),  # all vintages together
+        ({2007: [3, 12, 8, 20]}, {2, 3, 4}),  # a small month later on stays, with its rates hidden
+        ({2007: [3, 9]}, set()),
+    ],
+)
+def test_the_months_start_when_10_loans_are_active(loans: dict[int, list[int]], public_months: set[int]) -> None:
+    rows = [count("agg_exit", (2007, "01"), "loans", 3)]
+    for vintage, numbers in loans.items():
+        for number, active in enumerate(numbers, start=1):
+            rows.append(count("agg_delinquency_month", (vintage, date(2007, number, 1)), "active_loans", active))
+            rows.append(count("agg_state_month", ("TX", date(2007, number, 1)), "active_loans", active))
+    shared = without_early_months(rows, LIMIT)
+    for table in ("agg_delinquency_month", "agg_state_month"):
+        assert {row.grain[1].month for row in shared if row.table == table} == public_months
+    assert rows[0] in shared
 
 
 # --- Rule 1 to 3 ---

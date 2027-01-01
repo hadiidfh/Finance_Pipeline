@@ -10,7 +10,7 @@ import pytest
 from crp.verify.check_public import check_export, compare_public
 from crp.verify.check_rules import differences_of, is_same
 from crp.verify.outcome import Status
-from crp.verify.public_relations import GRAINS, Cell, Facts, derivable, leaks_of
+from crp.verify.public_relations import GRAINS, Cell, Facts, derivable, leaks_of, without_early_months
 
 pytestmark = pytest.mark.tc(36)
 
@@ -153,6 +153,25 @@ def test_nine_loans_are_hidden_and_ten_are_shown():
     assert "not empty" in _compare([nine], [nine | {"is_hidden": True}]).differences[0]
     assert "differs" in _compare([ten], [ten | shown | {"value": 2}]).differences[0]
     assert any("missing" in text for text in _compare([ten], []).differences)
+
+
+def test_the_public_version_starts_with_the_first_month_of_ten_loans():
+    def months(*loans):
+        return [
+            _row("state_month", (state, date(2007, number, 1)), "active_loans", "count", active, active)
+            for number, states in enumerate(loans, start=1)
+            for state, active in zip(("CA", "TX"), states, strict=True)
+        ]
+
+    def part_of(private, public):
+        empty = {name: [] for name in GRAINS}
+        shown = [row | {"is_hidden": False} for row in public]
+        return compare_public(without_early_months(empty | {"state_month": private}), empty | {"state_month": shown})
+
+    rows = months((5, 4), (5, 5), (3, 1))  # 9, 10 and 4 loans
+    assert part_of(rows, rows[2:]).status is Status.PASS
+    assert "6 rows, the private table has 4" in part_of(rows, rows).differences[0]
+    assert any("missing" in text for text in part_of(rows, rows[4:]).differences)
 
 
 def test_a_count_is_never_hidden():

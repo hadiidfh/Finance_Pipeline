@@ -1,0 +1,19 @@
+A complete run that Airflow 3.4.1 started itself, on a laptop, with Kafka and the S3 storage in containers.
+Made-up data (Simulated), 2027-01-01, code of commit 8ac2dae. Command: airflow dags trigger credit_risk_pipeline --run-id first-look
+
+Run: success, 430 s, 14 of 14 steps, one after the other, each in its first attempt
+
+   check_files       success    20.8 s
+   produce_messages  success    22.2 s
+   fetch_bls         success    11.8 s
+   load_bronze       success    28.7 s
+   load_economic     success    16.8 s
+   build_silver      success    33.6 s
+   check_silver      success    38.2 s
+   build_dimensions  success    24.5 s
+   build_facts       success    28.7 s
+   build_measures    success    37.5 s
+   check_gold        success    50.1 s
+   build_public      success    36.6 s
+   export_parquet    success    54.7 s
+   close_run         success    18.7 s

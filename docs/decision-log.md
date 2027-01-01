@@ -9,17 +9,18 @@ Defaults live in `config/`, so most decisions change no code.
 | Default, waiting for owner | Built as described. The owner can still choose something else |
 | Built, waiting for approval | A gap in the design was closed this way |
 
-## 1. Settled by the owner (S1 to S6: 2026-12-31, S7: 2027-01-01)
+## 1. Settled by the owner (S1 to S6: 2026-12-31, S7 and S8: 2027-01-01)
 
 | ID | Point | Decision |
 |---|---|---|
 | S1 | Sample or full dataset | Sample, 50,000 loans per vintage. Rules that were measured on the full dataset are applied as they are |
 | S2 | Control totals | The totals in the data quality specification §9 belong to the full dataset. They are never compared with the sample |
-| S3 | ASM-09, file layout | Closed for the full files: 31 and 35 fields on all lines. To be checked again on the sample files |
+| S3 | ASM-09, file layout | Closed for the full files: 31 and 35 fields on all lines. The same on all lines of the six sample files (Measured, 2027-01-01) |
 | S4 | Unemployment source | BLS API. The FRED export of unemployment is only a cross-check |
 | S5 | Imputed columns, outlier marks, completeness scores | Not in the MVP |
 | S6 | TSK-20, server and deployment | Paused on 2026-12-31 until the core pipeline is reliable, reproducible and ready for GitHub. See [tsk-20-status.md](tsk-20-status.md) |
 | S7 | Visibility of the GitHub repository | Public. The Technical Design had planned a private one. Two things follow. Every push is a publication, so the release review (CTL-05, TC-22) comes before it. And the self-hosted runner of ADR-11 must not serve this repository while it is public: a pull request from a stranger could run code on the server. TSK-20 needs a new decision about that |
+| S8 | Real data on the laptop | Allowed for the real sample and for the BLS key, as long as the server is paused. It replaces the default of O7. Files, tables and exports stay in private folders and in the volumes of Docker. Published are only counts of lines and loans, times, memory and "match" or "no match" |
 
 ## 2. Open questions: the default is built
 
@@ -31,7 +32,7 @@ Defaults live in `config/`, so most decisions change no code.
 | O4 | ASM-05, parts of the loss | Tolerance $0.01, warning only | Default, waiting for owner |
 | O5 | ASM-05, status jumps | Warning above 0.05% of the monthly steps of a vintage | Default, waiting for owner |
 | O6 | KPI-05 asks for 100% matched months, but BLS published no value for October 2025 | Eligible are loan-months with a published value. The others are listed | Default, waiting for owner |
-| O7 | Real data on the laptop | Only `tools/control_totals.py` and `tools/recalculate.py` read real files there: read-only, counts only | Default, waiting for owner |
+| O7 | Real data on the laptop | Only `tools/control_totals.py` and `tools/recalculate.py` read real files there: read-only, counts only | Settled: S8 |
 | O8 | ASM-06, run-time limit | Proposed after the first full run on the server: 1.5 times the measured time | Default, waiting for owner |
 | O9 | A FICO outside 300 to 850 or a DTI above 65 has no tag in the build specification | The value stays and the check `dq_value_ranges` counts it as a warning | Default, waiting for owner |
 | O10 | The data quality specification named 12 lines of the real files, with what stands there. The terms of Freddie Mac allow research results in public, but no part of the dataset (BRL-07). One loss total (code 03, 2020) may come from fewer than 10 loans (BRL-18) | The findings and counts stay. The lines and this total are left out. The full version is only on the laptop of the owner, in `.local/docs/` | Default, waiting for owner |
@@ -60,7 +61,7 @@ All of them are built and wait for approval.
 | D01 | Getting files into the raw area | `python -m crp add-raw --from <folder>` copies the downloaded files. It never replaces a file that has other content |
 | D02 | Status in `ops.source_manifest` | `sending` before the first message of a file, `sent` for each month after Kafka confirmed it, `loaded` for economic files. An interrupted file is therefore known by its checksum too |
 | D03 | Failed checks and single steps | A complete run stops at its first failed check. Three gates do the same for a step that is started alone and for `--mode measures-only`: Silver needs a complete Bronze, Gold needs a Silver that passed `check-silver` since it was last written, and an export needs a run without any failed blocking check |
-| D04 | A step repeated in the same run | Its results are added again. The latest result counts, and the export holds only that one |
+| D04 | A step repeated in the same run | Its results are added again. The latest result counts, and the export holds only that one. A check that could not run is replaced as soon as it runs in the repeated step, with all vintages of the first attempt |
 | D05 | KPIs | KPI-01 to KPI-05 are rows of `ops.dq_result` with layer `run` and kind `kpi`, so the report needs no extra table |
 | D25 | Two complete runs in one area at the same time | The second one stops at once. The lock is held by the process, so nothing has to be removed after a crash. Single steps do not take it: Airflow allows one active run |
 | D06 | A vintage that is in Silver but not in Gold | The dimensions leave it out, because no measure may show it with 0 loans |
@@ -89,6 +90,7 @@ All of them are built and wait for approval.
 | D19 | Balance rates in the public version | They never show dollars. With them a reader could work out the balance of a few loans |
 | D26 | `age_complete` | It looks at every loan of the vintage, as TR-05 says, also in the rows of a single segment. `loans_below_age` counts the loans of the row's own segment |
 | D27 | A group of 10 loans in the made-up data | It was expected to be shown in the public curve. That was a mistake in the expected results: with only the two smaller groups hidden, their rates follow from the shown values. BRL-18 asks to hide another value then. The second calculation of `verify` found it |
+| D31 | The first months of the public version | **Decided by the owner on 2027-01-01.** It starts with the first month in which 10 or more loans are active, all vintages together. In the sample this is January 2007, and December 2006 is left out (Measured). No loan can be 90 days late in its first month, so a reader would know that rate although it is hidden. The private version keeps every month. The proof counts the loans again and accepts no other missing month |
 
 **Technology**
 
@@ -101,6 +103,7 @@ All of them are built and wait for approval.
 | D24 | `src/crp/gold/` | An extra folder that runs the files of `sql/gold/` |
 | D28 | Memory of Java | The pipeline sets `MALLOC_ARENA_MAX=2` before Spark starts, and Spark remembers only its last queries. With `driver_memory` 1 GB, a complete run on made-up data then needs 1.9 GB instead of 3.0 GB (Simulated). The container on the laptop is limited to 2.5 GB |
 | D29 | Retries in Airflow | None. The command repeats a connection error itself and never a failed check. Airflow cannot tell the two apart. One task runs at a time, because every task starts Spark |
+| D32 | Memory for the real sample | `CRP_DRIVER_MEMORY` changes the memory of Java for `--env prod`. With 1 GB, a complete run of the real sample took 11 minutes on a laptop and fits into the container of 2.5 GB. With 2 GB it took 11 minutes and up to 3.2 GB (Measured) |
 
 ## 5. Limits of the public version
 
