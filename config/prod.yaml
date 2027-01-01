@@ -51,6 +51,6 @@ kafka:
 # ---- Machine ----
 spark:
   master: local[4]
-  driver_memory: 4g
+  driver_memory: ${CRP_DRIVER_MEMORY:-4g}       # a laptop needs less, see docs/runbook.md, section 6
   shuffle_partitions: 64
 retry_waits_seconds: [10, 30, 90]     # waits before attempt 2, 3 and 4 after a connection error
