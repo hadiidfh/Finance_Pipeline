@@ -103,6 +103,7 @@ All of them are built and wait for approval.
 | D24 | `src/crp/gold/` | An extra folder that runs the files of `sql/gold/` |
 | D28 | Memory of Java | The pipeline sets `MALLOC_ARENA_MAX=2` before Spark starts, and Spark remembers only its last queries. With `driver_memory` 1 GB, a complete run on made-up data then needs 1.9 GB instead of 3.0 GB (Simulated). The container on the laptop is limited to 2.5 GB |
 | D29 | Retries in Airflow | None. The command repeats a connection error itself and never a failed check. Airflow cannot tell the two apart. One task runs at a time, because every task starts Spark |
+| D30 | Download of the Java libraries | Maven Central refused a computer of GitHub with "Too Many Requests" on 2027-01-01. `tools/get_jars.py` now tries four times and takes turns between Maven Central and the copy of it that Google keeps. The pinned checksums decide whether a file is kept, so no server has to be trusted |
 | D32 | Memory for the real sample | `CRP_DRIVER_MEMORY` changes the memory of Java for `--env prod`. With 1 GB, a complete run of the real sample took 11 minutes on a laptop and fits into the container of 2.5 GB. With 2 GB it took 11 minutes and up to 3.2 GB (Measured) |
 
 ## 5. Limits of the public version

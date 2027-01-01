@@ -8,12 +8,18 @@ Files that are already there with the right checksum are kept. A run of the pipe
 
 import argparse
 import hashlib
+import http.client
+import itertools
 import os
+import shutil
 import sys
 import urllib.request
 from pathlib import Path
+from time import sleep
 
-MAVEN = "https://repo1.maven.org/maven2"
+# Maven Central, and the copy of it that Google keeps. The checksums decide whether a file is right, not the server.
+SERVERS = ("https://repo1.maven.org/maven2", "https://maven-central.storage-download.googleapis.com/maven2")
+WAITS_SECONDS = (10, 30, 90)  # before attempt 2, 3 and 4, as in config/. The servers take turns
 LIST = Path(__file__).with_name("jars.sha256")
 GROUPS = ("delta", "kafka", "s3")
 
@@ -37,14 +43,21 @@ def download(path: str, checksum: str, folder: Path) -> str:
     if has_checksum(target, checksum):
         return "already there"
     unfinished = target.with_suffix(".unfinished")
-    with urllib.request.urlopen(f"{MAVEN}/{path}", timeout=120) as answer, unfinished.open("wb") as file:
-        while block := answer.read(1 << 20):
-            file.write(block)
-    if not has_checksum(unfinished, checksum):
-        unfinished.unlink()
-        raise SystemExit(f"{target.name}: the checksum is wrong. Nothing was stored")
-    unfinished.replace(target)
-    return "downloaded"
+    problem = ""
+    for wait, server in zip((0, *WAITS_SECONDS), itertools.cycle(SERVERS), strict=False):
+        sleep(wait)
+        try:
+            with urllib.request.urlopen(f"{server}/{path}", timeout=120) as answer, unfinished.open("wb") as file:
+                shutil.copyfileobj(answer, file, 1 << 20)
+            if has_checksum(unfinished, checksum):
+                unfinished.replace(target)
+                return "downloaded"
+            problem = "the checksum is wrong"
+        except (OSError, http.client.HTTPException) as error:  # for example "HTTP Error 429: Too Many Requests"
+            problem = str(error) or type(error).__name__
+        unfinished.unlink(missing_ok=True)
+        print(f"{target.name}: {problem} ({server})", flush=True)
+    raise SystemExit(f"{target.name}: {problem}. This file was not stored. Start the command again later")
 
 
 def main() -> int:

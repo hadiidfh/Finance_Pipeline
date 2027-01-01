@@ -4,7 +4,7 @@
      pass      ruff check: All checks passed!
      pass      ruff format: 142 files already formatted
      pass      sqlfluff: All Finished!
-     pass      pytest: 635 passed, 1 skipped in 1205.18s (0:20:05)
+     pass      pytest: 637 passed, 1 skipped in 1216.86s (0:20:16)
  2 PLANTED ERRORS       PASS
      pass      other content under the same name: rejected with exit code 3
      pass      other content under the same name: the message names the file and the reason
@@ -105,11 +105,11 @@
    152 s  run verify-first
     24 s  produce verify-again
     24 s  produce verify-second
-   159 s  run verify-second
-   120 s  run verify-measures
-    36 s  run verify-changed
+   160 s  run verify-second
+   119 s  run verify-measures
+    34 s  run verify-changed
      1 s  add-raw
-    21 s  run verify-bad
+    20 s  run verify-bad
      1 s  add-raw
-   147 s  run verify-clean
-suite full, env ci: 9 PASS, 0 FAIL, 0 NOT BUILT, 0 NOT RUN in 1930 seconds
+   148 s  run verify-clean
+suite full, env ci: 9 PASS, 0 FAIL, 0 NOT BUILT, 0 NOT RUN in 1940 seconds
