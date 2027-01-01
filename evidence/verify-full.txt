@@ -1,0 +1,117 @@
+ Volume crp-verify_pipeline-home  Creating
+ Volume crp-verify_pipeline-home  Created
+ Container crp-verify-seaweedfs-1  Running
+ Container crp-verify-kafka-1  Running
+ 1 TESTS                PASS
+     pass      ruff check: All checks passed!
+     pass      ruff format: 141 files already formatted
+     pass      sqlfluff: All Finished!
+     pass      pytest: 623 passed, 1 skipped in 1225.34s (0:20:25)
+ 2 PLANTED ERRORS       PASS
+     pass      other content under the same name: rejected with exit code 3
+     pass      other content under the same name: the message names the file and the reason
+     pass      other content under the same name: nothing was sent
+     pass      one line without its last column: rejected with exit code 3
+     pass      one line without its last column: the message names the file and the reason
+     pass      one line without its last column: nothing was sent
+     pass      both wrong files were tried
+     pass      rows with exactly the expected tags or quarantine rules: 6,548 of 6,548
+     pass      rows with the right max_severity: 6,515 of 6,515
+ 3 BALANCE              PASS
+     pass      lines in the files = messages: 6,548 = 6,548
+     pass      files with all messages in ops.source_manifest: 6 of 6
+     pass      lines stored once and unchanged in Bronze: 6,548 of 6,548
+     pass      Bronze rows = 6,515 Silver rows + 33 quarantined records: 6,548 of 6,548
+     pass      exit codes with the same loss in the source and in Silver + quarantine: 8 of 8
+     pass      exit codes with the same loss in Silver and in fact_loss: 7 of 7
+     pass      control totals equal to the stored tables: 130 of 130
+ 4 IDEMPOTENCY          PASS
+     pass      every line was sent at least twice before the second load: 19,644 messages for 6,548 lines
+     pass      the same 33 tables exist
+     pass      bronze.bls_unemployment_raw: rows with the same content: 11,934 of 11,934
+     pass      bronze.fred_mortgage_raw: rows with the same content: 1,017 of 1,017
+     pass      bronze.loan_origination_raw: rows with the same content: 576 of 576
+     pass      bronze.loan_performance_raw: rows with the same content: 5,972 of 5,972
+     pass      gold.agg_default_curve: rows with the same content: 1,944 of 1,944
+     pass      gold.agg_default_outcome: rows with the same content: 184 of 184
+     pass      gold.agg_delinquency_month: rows with the same content: 1,952 of 1,952
+     pass      gold.agg_exit: rows with the same content: 27 of 27
+     pass      gold.agg_forbearance_year: rows with the same content: 253 of 253
+     pass      gold.agg_loss_segment: rows with the same content: 168 of 168
+     pass      gold.agg_state_month: rows with the same content: 2,125 of 2,125
+     pass      gold.dim_exit_code: rows with the same content: 9 of 9
+     pass      gold.dim_loan: rows with the same content: 570 of 570
+     pass      gold.dim_month: rows with the same content: 234 of 234
+     pass      gold.dim_segment: rows with the same content: 8 of 8
+     pass      gold.dim_state: rows with the same content: 54 of 54
+     pass      gold.fact_default: rows with the same content: 34 of 34
+     pass      gold.fact_exit: rows with the same content: 570 of 570
+     pass      gold.fact_loan_month: rows with the same content: 5,945 of 5,945
+     pass      gold.fact_loss: rows with the same content: 18 of 18
+     pass      gold.fact_state_economy_month: rows with the same content: 12,636 of 12,636
+     pass      gold.pub_default_curve: rows with the same content: 1,944 of 1,944
+     pass      gold.pub_default_outcome: rows with the same content: 184 of 184
+     pass      gold.pub_delinquency_month: rows with the same content: 1,952 of 1,952
+     pass      gold.pub_exit: rows with the same content: 27 of 27
+     pass      gold.pub_forbearance_year: rows with the same content: 253 of 253
+     pass      gold.pub_loss_segment: rows with the same content: 168 of 168
+     pass      gold.pub_state_month: rows with the same content: 2,125 of 2,125
+     pass      silver.loan_origination: rows with the same content: 570 of 570
+     pass      silver.loan_performance: rows with the same content: 5,945 of 5,945
+     pass      silver.mortgage_rate_week: rows with the same content: 1,017 of 1,017
+     pass      silver.quarantine: rows with the same content: 34 of 34
+     pass      silver.state_unemployment: rows with the same content: 11,934 of 11,934
+     pass      gold.agg_default_curve after --mode measures-only: rows with the same content: 1,944 of 1,944
+     pass      gold.agg_default_outcome after --mode measures-only: rows with the same content: 184 of 184
+     pass      gold.agg_delinquency_month after --mode measures-only: rows with the same content: 1,952 of 1,952
+     pass      gold.agg_exit after --mode measures-only: rows with the same content: 27 of 27
+     pass      gold.agg_forbearance_year after --mode measures-only: rows with the same content: 253 of 253
+     pass      gold.agg_loss_segment after --mode measures-only: rows with the same content: 168 of 168
+     pass      gold.agg_state_month after --mode measures-only: rows with the same content: 2,125 of 2,125
+ 5 BUSINESS RULES       PASS
+     pass      examples in silver.*: 31 of 31
+     pass      examples in gold.dim_*: 13 of 13
+     pass      examples in gold.fact_*: 72 of 72
+     pass      examples in gold.agg_*: 180 of 180
+     pass      agg_delinquency_month: rows equal to a second calculation in plain Python (0 more rows for empty groups): 1,952 of 1,952
+     pass      agg_default_curve: rows equal to a second calculation in plain Python (0 more rows for empty groups): 1,944 of 1,944
+     pass      agg_loss_segment: rows equal to a second calculation in plain Python (0 more rows for empty groups): 168 of 168
+     pass      agg_exit: rows equal to a second calculation in plain Python (12 more rows for empty groups): 15 of 15
+     pass      agg_default_outcome: rows equal to a second calculation in plain Python (164 more rows for empty groups): 20 of 20
+     pass      agg_forbearance_year: rows equal to a second calculation in plain Python (171 more rows for empty groups): 82 of 82
+     pass      agg_state_month: rows equal to a second calculation in plain Python (0 more rows for empty groups): 2,125 of 2,125
+     pass      measures of 2007 in 200802 equal to tools/recalculate.py: 8 of 8
+     pass      measures of 2015 in 201606 equal to tools/recalculate.py: 8 of 8
+     pass      measures of 2020 in 202103 equal to tools/recalculate.py: 8 of 8
+ 6 TRACE                PASS
+     pass      tables whose rows carry the run verify-second: 7 of 7
+     pass      source files found for the run verify-second: 6 of 6
+     pass      tables whose rows carry the run verify-measures: 7 of 7
+     pass      source files found for the run verify-measures: 6 of 6
+ 7 PUBLIC FILTER        PASS
+     pass      examples of small and large groups: 10 of 10
+     pass      public rows equal to the private row, or hidden and empty: 6,653 of 6,653
+     pass      2,438 hidden values, none can be derived; cells: 5,803 of 5,803
+     pass      private tables without a commit while build-public and export ran: 26 of 26
+     pass      files in the public export without loans: 12 of 12
+ 8 SAVED API RESPONSE   PASS
+     pass      the first run without a saved answer sends 2 requests
+     pass      the second run sends none
+     pass      stored BLS values without the key: 11,934 of 11,934
+ 9 PRIVACY              PASS
+     pass      outputs of commands without private content: 9 of 9
+     pass      ops tables without private content: 5 of 5
+     pass      files of the test areas without a key: 1,126 of 1,126
+     pass      files of the repository without private content: 183 of 183
+     1 s  add-raw
+   156 s  run verify-first
+    24 s  produce verify-again
+    24 s  produce verify-second
+   158 s  run verify-second
+   122 s  run verify-measures
+    36 s  run verify-changed
+     1 s  add-raw
+    20 s  run verify-bad
+     1 s  add-raw
+   151 s  run verify-clean
+suite full, env ci: 9 PASS, 0 FAIL, 0 NOT BUILT, 0 NOT RUN in 1962 seconds

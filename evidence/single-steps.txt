@@ -1,0 +1,21 @@
+ Volume crp-steps_pipeline-home  Creating
+ Volume crp-steps_pipeline-home  Created
+ Container crp-steps-seaweedfs-1  Running
+ Container crp-steps-kafka-1  Running
+step 1  python -m crp check-files: exit code 0, 16 s
+step 2  python -m crp produce: exit code 0, 22 s
+step 3  python -m crp load-bronze: exit code 0, 27 s
+step 4  python -m crp fetch-bls: exit code 0, 13 s
+step 5  python -m crp load-economic: exit code 0, 16 s
+step 6  python -m crp build-silver: exit code 0, 32 s
+step 7  python -m crp check-silver: exit code 0, 38 s
+step 8  python -m crp build-dimensions: exit code 0, 26 s
+step 9  python -m crp build-facts: exit code 0, 26 s
+step 10  python -m crp build-measures: exit code 0, 38 s
+step 11  python -m crp check-gold: exit code 0, 59 s
+step 12  python -m crp build-public: exit code 0, 38 s
+step 13  python -m crp export: exit code 0, 56 s
+step 14  python -m crp close-run: exit code 0, 22 s
+python -m crp run: exit code 0, 166 s
+{"time": "2027-01-01T03:06:38+00:00", "event": "kpi", "run_id": "complete-run", "name": "KPI-02", "passed": true, "detail": "0 of 86 totals (rows and loss) differ from run manual__2027-01-01T00:00:00+00:00 with the same files. Target 0"}
+single steps: exit code 0

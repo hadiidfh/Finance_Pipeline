@@ -1,0 +1,42 @@
+== Ubuntu 24.04.5 LTS, 02:08:16
+== system packages ready, 02:08:54
+commit 8ac2dae fix(run): single steps start on their own, Ctrl+C ends with code 130
+# ---- Install, block 1
+git clone -q --branch feature/TSK-18-21-documents /source Finance_Pipeline
+cd Finance_Pipeline
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install --constraint constraints.txt --editable ".[dev]"
+python tools/get_jars.py --groups delta      # Delta Lake for Spark, about 9 MB
+
+# ---- Run it with made-up data, block 1
+python tools/make_fixture.py --out ~/made-up-data
+python -m crp add-raw --env dev --source files --from ~/made-up-data
+python -m crp run --env dev --source files
+
+# ---- What comes out, block 1
+python - <<'PY'
+import pathlib
+import pyarrow.parquet as pq
+
+file = pathlib.Path("~/.crp/dev/main/export/private/agg_loss_segment.parquet").expanduser()
+for row in pq.read_table(file).to_pylist():
+    if row["segment_key"] == 0:  # all loans of the vintage
+        print(row["vintage"], row["loss_type"], row["measure"], row["value"], "from", row["loans_behind"], "loans")
+PY
+
+== commands start, 02:08:59
+== commands end, 02:12:56
+{"time": "2027-01-01T02:12:42+00:00", "event": "kpi", "run_id": "20270101T021025Z-cc43", "name": "KPI-01", "passed": true, "detail": "100.0%: 56 of 56 critical checks passed. Target 100%"}
+{"time": "2027-01-01T02:12:42+00:00", "event": "kpi", "run_id": "20270101T021025Z-cc43", "name": "KPI-02", "detail": "Not measured: no earlier run with the same files"}
+{"time": "2027-01-01T02:12:42+00:00", "event": "kpi", "run_id": "20270101T021025Z-cc43", "name": "KPI-03", "passed": true, "detail": "3 of 3 vintages are loaded and reconciled (2007, 2015, 2020)"}
+{"time": "2027-01-01T02:12:42+00:00", "event": "kpi", "run_id": "20270101T021025Z-cc43", "name": "KPI-04", "passed": true, "detail": "3 of 3 vintages have all measures (2007, 2015, 2020)"}
+{"time": "2027-01-01T02:12:42+00:00", "event": "kpi", "run_id": "20270101T021025Z-cc43", "name": "KPI-05", "passed": true, "detail": "100.00%: 5345 of 5345 active loan-months with a published rate have it. 35 have none: no series for PR; nothing published for
+{"time": "2027-01-01T02:12:55+00:00", "event": "run_finished", "run_id": "20270101T021025Z-cc43", "status": "succeeded"}
+(21 lines with results of the made-up loans, left out here)
+confluent-kafka      2.16.2
+pyarrow              24.0.0
+pyspark              4.1.4
+pytest               9.2.0
+ruff                 0.17.8
+== done, 02:12:56

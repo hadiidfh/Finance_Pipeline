@@ -1,0 +1,13 @@
+First quarter of 2007 of the full dataset, calculated by tools/control_totals.py in plain Python and compared with totals that were known before.
+Match or no match only. The pipeline has not read these files.
+
+Origination rows = distinct loans: match
+Performance rows: match
+Rows with an Actual Loss: match
+Status steps compared: match
+STATUS_JUMP: match
+MONTH_GAP: match
+UPB_ZERO_ACTIVE: match
+RATE_INVALID (performance): match
+Rows with plan F: match
+Loans meeting BRL-01: match

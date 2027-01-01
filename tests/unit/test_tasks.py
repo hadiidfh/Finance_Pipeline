@@ -1,11 +1,14 @@
 """The order of the steps, the retries and the run log (R5, NFR-04)."""
 
+import subprocess
 import sys
 import types
 from collections.abc import Callable
 from importlib.machinery import ModuleSpec
+from pathlib import Path
 
 import pytest
+from py4j.protocol import Py4JError
 
 import crp.tasks
 from crp.checks.records import RUN_LOG
@@ -161,6 +164,74 @@ def test_an_interrupted_step_is_not_a_success(ctx: Context, replace_steps: Calla
         run_all(ctx)
     assert ran == ["produce"]
     assert run_log(ctx) == [("produce", "failed", None, None)]
+
+
+@pytest.mark.parametrize("error", [Py4JError("An error occurred while calling o63.load"), None])
+def test_ctrl_c_that_was_caught_in_a_step_still_stops_the_run(
+    ctx: Context, replace_steps: Callable[..., list[str]], press_ctrl_c: Callable[[], None], error: Exception | None
+) -> None:
+    """The library between Python and Spark catches it. What arrives is its own error, or nothing at all."""
+
+    def step(_: Context) -> TaskResult:
+        press_ctrl_c()
+        if error:
+            raise error
+        return TaskResult()
+
+    ran = replace_steps(build_silver=step, build_facts=good, close_run=good)
+    with pytest.raises(KeyboardInterrupt):
+        run_all(ctx)
+    assert ran == ["build-silver"]
+    assert run_log(ctx) == [("build-silver", "failed", None, None)]
+
+
+def test_ctrl_c_that_was_caught_between_two_steps_still_stops_the_run(
+    ctx: Context,
+    replace_steps: Callable[..., list[str]],
+    press_ctrl_c: Callable[[], None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def add_records(*_: object) -> None:
+        press_ctrl_c()
+        raise Py4JError("An error occurred while calling o63.load")
+
+    monkeypatch.setattr("crp.tasks.add_records", add_records)
+    ran = replace_steps(build_silver=good, build_facts=good, close_run=good)
+    with pytest.raises(KeyboardInterrupt):
+        run_all(ctx)
+    assert ran == ["build-silver"]
+
+
+_FIRST_USE_OF_SPARK = """
+import sys
+from importlib import import_module
+from crp.common.context import Context
+from crp.common.settings import load_settings
+from crp.tasks import TASKS
+
+class SparkStarts(Exception): pass
+
+def start(self): raise SparkStarts
+
+Context.spark = Context.tables = property(start)
+names = list(TASKS)
+for name in names[names.index("build-silver"):]:
+    try:
+        import_module(TASKS[name].module).run(Context(load_settings("dev"), "alone", (2007,), source="files"))
+        print(name, "nothing")
+    except Exception as error:
+        print(name, type(error).__name__)
+"""
+
+
+def test_every_step_can_be_the_first_one_that_uses_spark(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Airflow starts every step in a process of its own. Spark columns cannot be written before Spark runs."""
+    monkeypatch.setenv("CRP_HOME", str(tmp_path))
+    answer = subprocess.run(
+        [sys.executable, "-c", _FIRST_USE_OF_SPARK], capture_output=True, text=True, check=True, timeout=60
+    )
+    names = list(TASKS)
+    assert answer.stdout.splitlines() == [f"{name} SparkStarts" for name in names[names.index("build-silver") :]]
 
 
 def test_the_run_log_holds_no_private_content(ctx: Context, replace_steps: Callable[..., list[str]]) -> None:

@@ -20,7 +20,7 @@ The last lines of the output are enough in most cases. Every line of the pipelin
 | 3 | A blocking check failed | Look at the data first. The step is never repeated by itself |
 | 4 | A step is not built yet | |
 | 75 | No connection to Kafka, the storage or the BLS API, also after three more attempts | Start the services, then run again |
-| 130 | Interrupted with Ctrl+C. The run has no row `whole run` in `ops.run_log` | Run again |
+| 130 | Interrupted with Ctrl+C. It can take about ten seconds until the command has stopped. The run has no row `whole run` in `ops.run_log` | Run again |
 
 The details of every run stay in the storage area:
 

@@ -6,6 +6,7 @@ from pathlib import Path
 from pyspark.sql import SparkSession
 
 from crp.common.errors import UsageError
+from crp.common.interrupt import ctrl_c_waits
 from crp.common.settings import CONFIG_FOLDER, Settings
 from crp.common.storage import s3_keys
 
@@ -50,7 +51,8 @@ def build_session(settings: Settings, use_s3: bool) -> SparkSession:
     builder = SparkSession.builder.master(settings.spark.master).appName("crp")
     for name, value in options.items():
         builder = builder.config(name, value)
-    return builder.getOrCreate()
+    with ctrl_c_waits():
+        return builder.getOrCreate()
 
 
 def _jars_folder() -> Path:

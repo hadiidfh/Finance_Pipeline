@@ -1,0 +1,25 @@
+PASS  complete-run   add-raw copies 9 files
+PASS  complete-run   14 steps succeed (139 s)
+PASS  complete-run   five KPIs, four of them passed, KPI-02 has nothing to compare
+PASS  complete-run   7 agg_ files in the private export, 7 pub_ files in the public one
+PASS  public-export  no loan column in the public export
+PASS  public-export  38 small values of the losses are hidden and empty
+PASS  public-export  counts are never hidden
+PASS  public-export  every other row equals the private one, or was hidden to protect another
+PASS  run-again      second run: KPI-02 passed (157 s): 0 of 86 totals (rows and loss) differ from run look-1 with the same files. Target 0
+PASS  run-again      the export has the same content
+PASS  run-again      measures-only: 7 steps, KPI-02 passed (116 s)
+PASS  run-again      export of half a run: exit code 1, PipelineError: The measures and their public version must come from one run, found: by-han
+PASS  run-again      export without its check: exit code 3, CheckFailed: Nothing is exported: check-gold has not checked the measures of run by-hand
+PASS  run-again      the export kept its files
+PASS  run-again      the next run with measures-only repairs it
+PASS  run-again      Ctrl+C in build-silver: exit code 130, step recorded as ['failed']
+PASS  run-again      the export kept its files after the stop
+PASS  run-again      the same command again succeeds, KPI-02 passed, same export
+PASS  run-again      a second run at the same time: exit code 1, PipelineError: Another run is active in the area /tmp/drive-
+PASS  run-again      the first run was not disturbed
+PASS  wrong-files    other content under a known name: exit code 3, nothing sent
+PASS  wrong-files    add-raw never replaces a file: exit code 1, PipelineError: sample_orig_2007.txt differs from the file in the raw area. Nothi
+PASS  wrong-files    a line without its last field: exit code 3, steps ['check-files', 'close-run']
+PASS  wrong-files    a missing file: exit code 2, UsageError: These files are not in <area>/source-missing and not in the raw a
+PASS  complete-run   services that do not answer: exit code 75 after 23 s, 3 retries
