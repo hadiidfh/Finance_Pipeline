@@ -1,0 +1,159 @@
+# Checks every change on GitHub's own computers, with made-up data only. This workflow needs no key and no secret.
+# It does not release or deploy anything.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer commit in a pull request makes the older run useless. Runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static:
+    name: Code, configuration and secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the secret scan reads every commit
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: constraints.txt
+      - name: Install the pinned packages
+        run: python -m pip install --constraint constraints.txt --editable ".[dev]"
+
+      - name: Syntax
+        run: python -m compileall -q src tools tests
+      - name: Every module can be imported, and the command answers
+        run: |
+          python - <<'EOF'
+          import importlib
+          import pkgutil
+
+          import crp
+
+          names = [module.name for module in pkgutil.walk_packages(crp.__path__, "crp.")]
+          for name in names:
+              if not name.endswith("__main__"):
+                  importlib.import_module(name)
+          print(f"{len(names)} modules")
+          EOF
+          python -m crp --help
+      - name: Configuration
+        env:
+          # Compose wants a value. Nothing is started here.
+          CRP_S3_ACCESS_KEY: not-used
+          CRP_S3_SECRET_KEY: not-used
+        run: |
+          python -m pytest -q tests/unit/test_settings.py tests/unit/test_layout.py
+          docker compose --file compose.yaml config --quiet
+          docker compose --file compose.yaml --file compose.dev.yaml config --quiet
+
+      - name: Style of Python
+        run: |
+          ruff check --output-format github .
+          ruff format --check .
+      - name: Style of SQL
+        run: sqlfluff lint sql
+      - name: No secret in any commit
+        run: >
+          docker run --rm --volume "$PWD:/repository:ro" ghcr.io/gitleaks/gitleaks:v8.30.1
+          git /repository --redact --no-banner
+      - name: No loan data and no real loan ID
+        run: python tools/privacy_check.py
+
+  tests:
+    name: Tests, ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: single rules
+            paths: tests/unit tests/sql
+          # A new test file in tests/integration belongs to this part until it gets another one.
+          - part: layers
+            paths: tests/integration --ignore=tests/integration/test_checks.py --ignore=tests/integration/test_run.py
+          - part: failures and repeated runs
+            paths: tests/integration/test_checks.py tests/integration/test_run.py
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: constraints.txt
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install the pinned packages and Delta Lake
+        run: |
+          python -m pip install --constraint constraints.txt --editable ".[dev]"
+          python tools/get_jars.py --groups delta
+      - name: Tests
+        run: python -m pytest -m "not containers" --durations=10 ${{ matrix.paths }}
+
+  dag:
+    name: Airflow DAG
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Airflow, which has an environment of its own
+        env:
+          VERSION: 3.4.1
+        run: >
+          python -m pip install "apache-airflow==$VERSION" apache-airflow-providers-standard pytest --constraint
+          "https://raw.githubusercontent.com/apache/airflow/constraints-$VERSION/constraints-3.12.txt"
+      - name: Order of the tasks, and a run with a failed task
+        run: python -m pytest --noconftest tests/dag
+
+  complete:
+    name: Complete runs in containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      COMPOSE_FILE: compose.yaml:compose.dev.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make storage keys that live as long as this job
+        run: |
+          for name in CRP_S3_ACCESS_KEY CRP_S3_SECRET_KEY; do
+            key="$(openssl rand -hex 16)"
+            echo "::add-mask::$key"
+            echo "$name=$key" >> "$GITHUB_ENV"
+          done
+      - name: Build the image of the pipeline with the test tools
+        run: docker compose build pipeline
+      - name: Start Kafka and the storage
+        run: docker compose up --detach --wait kafka seaweedfs
+      - name: Verify the pipeline from the files to the export
+        # The tests without containers run in the jobs above, so here only the others are left.
+        run: >
+          docker compose run --rm --env PYTEST_ADDOPTS="-m containers" pipeline
+          python -m crp verify --suite full --env ci
+      - name: Messages of the services
+        if: failure()
+        run: docker compose logs --tail 200 kafka seaweedfs

@@ -1,0 +1,75 @@
+# Layout of the two Freddie Mac loan files, Release 48. The order here is the order in the file (T-01).
+# type          text | int | money (decimal 14,2) | rate (decimal 6,3) | month (YYYYMM becomes the first day of the month)
+# missing_code  the published code for "not available". Silver stores null and a reason (T-03)
+# silver_name   the name in Silver, if it differs
+# leave_out     the column is not stored in Silver (T-14)
+
+origination:
+  - {name: fico, type: int, missing_code: "9999"}
+  - {name: first_payment_date, type: month, silver_name: first_payment_month}
+  - {name: first_time_homebuyer, type: text, missing_code: "9"}
+  - {name: maturity_date, type: month, silver_name: maturity_month}
+  - {name: msa, type: text}
+  - {name: mi_pct, type: int, missing_code: "999"}
+  - {name: units, type: int, missing_code: "99"}
+  - {name: occupancy, type: text, missing_code: "9"}
+  - {name: cltv, type: int, missing_code: "999"}
+  - {name: dti, type: int, missing_code: "999"}
+  - {name: orig_upb, type: money}
+  - {name: ltv, type: int, missing_code: "999"}
+  - {name: orig_rate, type: rate}
+  - {name: channel, type: text, missing_code: "9"}
+  - {name: prepay_penalty, type: text}
+  - {name: amortization_type, type: text}
+  - {name: state, type: text}
+  - {name: property_type, type: text, missing_code: "99"}
+  - {name: postal_code, type: text, missing_code: "000"}
+  - {name: loan_id, type: text}
+  - {name: loan_purpose, type: text, missing_code: "9"}
+  - {name: orig_term, type: int}
+  - {name: num_borrowers, type: int, missing_code: "99"}
+  - {name: seller_name, type: text}
+  - {name: super_conforming, type: text}
+  - {name: pre_harp_loan_id, type: text}
+  - {name: special_program, type: text}
+  - {name: harp_indicator, type: text}
+  - {name: valuation_method, type: text}
+  - {name: interest_only, type: text}
+  - {name: vantage_score, type: int, missing_code: "9999", leave_out: true}
+
+performance:
+  - {name: loan_id, type: text}
+  - {name: report_month, type: month}
+  - {name: current_upb, type: money}
+  - {name: status_code, type: text}
+  - {name: source_loan_age, type: int}
+  - {name: remaining_months, type: int}
+  - {name: defect_settlement_date, type: month}
+  - {name: modification_flag, type: text}
+  - {name: exit_code, type: text}
+  - {name: exit_date, type: month}
+  - {name: current_rate, type: rate}
+  - {name: non_interest_upb, type: money}
+  - {name: last_paid_due_date, type: month}
+  - {name: mi_recoveries, type: money}
+  - {name: net_sales_proceeds, type: money}
+  - {name: non_mi_recoveries, type: money}
+  - {name: total_expenses, type: money}
+  - {name: legal_costs, type: money}
+  - {name: maintenance_costs, type: money}
+  - {name: taxes_insurance, type: money}
+  - {name: misc_expenses, type: money}
+  - {name: actual_loss, type: money}
+  - {name: cum_mod_cost, type: money}
+  - {name: step_rate_flag, type: text}
+  - {name: payment_deferral_flag, type: text}
+  - {name: eltv, type: int, missing_code: "999"}
+  - {name: removal_upb, type: money}
+  - {name: accrued_interest, type: money}
+  - {name: disaster_flag, type: text}
+  - {name: assistance_plan, type: text}
+  - {name: current_mod_cost, type: money}
+  - {name: interest_bearing_upb, type: money}
+  - {name: mi_cancel_flag, type: text}
+  - {name: servicer_name, type: text}
+  - {name: cramdown_cost, type: money}

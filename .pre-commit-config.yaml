@@ -1,0 +1,28 @@
+# Checks before every commit. Install once with: pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: privacy
+        name: no loan data and no real loan ID
+        entry: python tools/privacy_check.py
+        language: system
+        pass_filenames: false
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format --check
+        language: system
+        types_or: [python, pyi]
+      - id: sqlfluff
+        name: sqlfluff
+        entry: sqlfluff lint
+        language: system
+        types: [sql]

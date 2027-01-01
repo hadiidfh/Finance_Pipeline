@@ -1,0 +1,18 @@
+# Only code and configuration belong in the image. Data and keys never do.
+.git
+.env
+.env.*
+!.env.example
+.venv
+venv
+.local
+.pytest_cache
+.ruff_cache
+**/__pycache__
+*.csv
+*.parquet
+*.xlsx
+*.zip
+*.gz
+sample_*.txt
+historical_data*

@@ -1,0 +1,4 @@
+# Scripts must have LF line endings to work in Linux containers.
+* text=auto eol=lf
+*.docx binary
+*.png binary

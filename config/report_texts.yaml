@@ -1,0 +1,24 @@
+# Texts that every page of the report must show (NFR-05, RSK-02). The export writes them to the table run_info, one column
+# per entry. The names in braces are filled in from the settings, so a changed limit also changes the text.
+
+scope_text: Loans acquired by Freddie Mac, sample of 50,000 per vintage; not all US mortgages.
+delinquency_text: >-
+  30+ and 90+ mean 30 or more and 90 or more days late. The rate divides by the active loans whose status is current or a
+  number of days late. Status XX (not available) and status RA (property acquired) are left out and shown separately.
+default_text: >-
+  A loan defaults in the first month in which it is 90 or more days late, or ends with code 02, 03 or 09. The cumulative
+  default rate divides by all original loans of the group. Vintages are compared at loan age {comparison_age} months.
+loss_text: >-
+  The loss covers loans that ended with code 02, 03 or 09 and have a published loss. Average loss divides by these loans,
+  severity by their balance when they ended. Code 15 (whole loan sale) is shown on its own line.
+forbearance_text: >-
+  A default is during forbearance when the assistance plan is F in the month of the default. The plan is not available
+  before {assistance_plan_start:%B %Y}. Defaults and their losses are shown in the year of the default. The COVID-19
+  policy period is {covid_start:%B %Y} to {covid_end:%B %Y}. It does not prove a cause.
+economy_text: >-
+  An association is not proof of a cause. The survey behind the mortgage rate changed on 17 November 2022, so rates before
+  and after that date are not fully comparable. Sources: state unemployment from the U.S. Bureau of Labor Statistics (BLS),
+  mortgage rate from Freddie Mac through FRED.
+low_observations_text: >-
+  Low observations: the result comes from fewer than {low_observations} loans. It is a first warning, not a test.
+hidden_text: "hidden: too few loans"

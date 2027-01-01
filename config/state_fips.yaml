@@ -1,0 +1,56 @@
+# States and territories in the loan files, with the FIPS code that is part of the BLS series ID.
+# GU, PR and VI have no unemployment series in this project (T-16): their value is shown as "not available".
+- {state: "AL", fips: "01", name: Alabama, unemployment_series: true}
+- {state: "AK", fips: "02", name: Alaska, unemployment_series: true}
+- {state: "AZ", fips: "04", name: Arizona, unemployment_series: true}
+- {state: "AR", fips: "05", name: Arkansas, unemployment_series: true}
+- {state: "CA", fips: "06", name: California, unemployment_series: true}
+- {state: "CO", fips: "08", name: Colorado, unemployment_series: true}
+- {state: "CT", fips: "09", name: Connecticut, unemployment_series: true}
+- {state: "DE", fips: "10", name: Delaware, unemployment_series: true}
+- {state: "DC", fips: "11", name: District of Columbia, unemployment_series: true}
+- {state: "FL", fips: "12", name: Florida, unemployment_series: true}
+- {state: "GA", fips: "13", name: Georgia, unemployment_series: true}
+- {state: "HI", fips: "15", name: Hawaii, unemployment_series: true}
+- {state: "ID", fips: "16", name: Idaho, unemployment_series: true}
+- {state: "IL", fips: "17", name: Illinois, unemployment_series: true}
+- {state: "IN", fips: "18", name: Indiana, unemployment_series: true}
+- {state: "IA", fips: "19", name: Iowa, unemployment_series: true}
+- {state: "KS", fips: "20", name: Kansas, unemployment_series: true}
+- {state: "KY", fips: "21", name: Kentucky, unemployment_series: true}
+- {state: "LA", fips: "22", name: Louisiana, unemployment_series: true}
+- {state: "ME", fips: "23", name: Maine, unemployment_series: true}
+- {state: "MD", fips: "24", name: Maryland, unemployment_series: true}
+- {state: "MA", fips: "25", name: Massachusetts, unemployment_series: true}
+- {state: "MI", fips: "26", name: Michigan, unemployment_series: true}
+- {state: "MN", fips: "27", name: Minnesota, unemployment_series: true}
+- {state: "MS", fips: "28", name: Mississippi, unemployment_series: true}
+- {state: "MO", fips: "29", name: Missouri, unemployment_series: true}
+- {state: "MT", fips: "30", name: Montana, unemployment_series: true}
+- {state: "NE", fips: "31", name: Nebraska, unemployment_series: true}
+- {state: "NV", fips: "32", name: Nevada, unemployment_series: true}
+- {state: "NH", fips: "33", name: New Hampshire, unemployment_series: true}
+- {state: "NJ", fips: "34", name: New Jersey, unemployment_series: true}
+- {state: "NM", fips: "35", name: New Mexico, unemployment_series: true}
+- {state: "NY", fips: "36", name: New York, unemployment_series: true}
+- {state: "NC", fips: "37", name: North Carolina, unemployment_series: true}
+- {state: "ND", fips: "38", name: North Dakota, unemployment_series: true}
+- {state: "OH", fips: "39", name: Ohio, unemployment_series: true}
+- {state: "OK", fips: "40", name: Oklahoma, unemployment_series: true}
+- {state: "OR", fips: "41", name: Oregon, unemployment_series: true}
+- {state: "PA", fips: "42", name: Pennsylvania, unemployment_series: true}
+- {state: "RI", fips: "44", name: Rhode Island, unemployment_series: true}
+- {state: "SC", fips: "45", name: South Carolina, unemployment_series: true}
+- {state: "SD", fips: "46", name: South Dakota, unemployment_series: true}
+- {state: "TN", fips: "47", name: Tennessee, unemployment_series: true}
+- {state: "TX", fips: "48", name: Texas, unemployment_series: true}
+- {state: "UT", fips: "49", name: Utah, unemployment_series: true}
+- {state: "VT", fips: "50", name: Vermont, unemployment_series: true}
+- {state: "VA", fips: "51", name: Virginia, unemployment_series: true}
+- {state: "WA", fips: "53", name: Washington, unemployment_series: true}
+- {state: "WV", fips: "54", name: West Virginia, unemployment_series: true}
+- {state: "WI", fips: "55", name: Wisconsin, unemployment_series: true}
+- {state: "WY", fips: "56", name: Wyoming, unemployment_series: true}
+- {state: "GU", fips: "66", name: Guam, unemployment_series: false}
+- {state: "PR", fips: "72", name: Puerto Rico, unemployment_series: false}
+- {state: "VI", fips: "78", name: Virgin Islands, unemployment_series: false}

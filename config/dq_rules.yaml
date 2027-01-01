@@ -1,0 +1,101 @@
+# Data quality rules (build specification §7.3, §7.4; conditions and evidence: docs/data-quality-spec.md §6).
+# The order here is the order of the tags in error_tags. src/crp/silver holds one condition per tag.
+#   table      origination | performance | both
+#   severity   ERROR: the value cannot be right | WARN: unusual, needs a decision | INFO: expected, but good to know
+#   action     reject: the whole file | block: stop the run | quarantine: move the row to silver.quarantine
+#              tag: keep the row and name the rule | count: only counted in ops.dq_result, because it needs a business rule (R6)
+#   limit      the numbers of the rule. "settings" means: the value is in config/<environment>.yaml
+
+- {rule_id: SCH-01, tag: LAYOUT_MISMATCH, table: both, severity: ERROR, action: reject, reference: "FR-02, CTL-04"}
+- {rule_id: SCH-02, tag: MISSING_KEY, table: both, severity: ERROR, action: quarantine, reference: "T-15, dq_key_present"}
+- {rule_id: SCH-03, tag: INVALID_NUMBER, table: both, severity: ERROR, action: quarantine, reference: "T-02, FR-09"}
+- {rule_id: SCH-03, tag: INVALID_DATE, table: both, severity: ERROR, action: quarantine, reference: "T-02, FR-09"}
+- {rule_id: SCH-04, tag: DUPLICATE_LOAN, table: origination, severity: ERROR, action: quarantine, reference: "T-15, dq_unique_records"}
+- {rule_id: SCH-04, tag: DUPLICATE_LOAN_MONTH, table: performance, severity: ERROR, action: quarantine, reference: "T-15, dq_unique_records"}
+- {rule_id: SCH-05, tag: INVALID_LOAN_ID, table: origination, severity: ERROR, action: tag, reference: "User guide: F or A, year, quarter, sequence"}
+- {rule_id: SCH-07, tag: LOAN_COUNT, table: origination, severity: ERROR, action: block, limit: settings, reference: "FR-01, dq_loan_count"}
+
+# "valid" is the published range. A value outside it has no tag: dq_value_ranges only counts and warns.
+- {rule_id: VAL-01, tag: FICO_MISSING, table: origination, severity: INFO, action: tag, limit: {valid: [300, 850]}, reference: "FR-03"}
+- {rule_id: VAL-02, tag: DTI_MISSING, table: origination, severity: INFO, action: tag, limit: {valid: [0, 65]}, reference: "FR-03"}
+- {rule_id: VAL-02, tag: DTI_NOT_APPLICABLE, table: origination, severity: INFO, action: tag, reference: "T-04"}
+- {rule_id: VAL-03, tag: LTV_MISSING, table: origination, severity: INFO, action: tag, reference: "FR-03"}
+- {rule_id: VAL-03, tag: CLTV_MISSING, table: origination, severity: INFO, action: tag, reference: "FR-03"}
+- rule_id: VAL-04
+  tag: LTV_OUT_OF_RANGE
+  table: origination
+  severity: ERROR
+  action: tag
+  # The wide range is for HARP loans and for loans from this quarter on.
+  limit: {ltv: [6, 105], cltv: [6, 200], wide: [1, 998], wide_from: 2018Q2}
+  reference: User guide
+- {rule_id: VAL-05, tag: RATE_INVALID, table: both, severity: ERROR, action: tag, limit: {highest: 12}, reference: "T-11"}
+- {rule_id: VAL-06, tag: UPB_NEGATIVE, table: both, severity: ERROR, action: tag, reference: "Technical Design §6.3"}
+- {rule_id: VAL-06, tag: UPB_ZERO_ACTIVE, table: performance, severity: ERROR, action: tag, reference: "Technical Design §6.3"}
+- {rule_id: VAL-07, tag: STATUS_NOT_LISTED, table: performance, severity: ERROR, action: tag, reference: "BRL-02, dq_known_codes"}
+- {rule_id: VAL-08, tag: LOSS_SIGN_UNUSUAL, table: performance, severity: WARN, action: tag, reference: "T-08: never change the sign"}
+
+- rule_id: CAT-01
+  tag: EXIT_CODE_NOT_LISTED
+  table: performance
+  severity: ERROR
+  action: tag
+  limit: ["01", "02", "03", "09", "15", "16", "96"]
+  reference: User guide, dq_known_codes
+- rule_id: CAT-02
+  tag: CATEGORY_MISMATCH
+  table: both
+  severity: ERROR
+  action: tag
+  # Published codes. The codes for "not available" are in columns.yaml.
+  limit:
+    origination:
+      first_time_homebuyer: ["Y", "N"]
+      occupancy: ["P", "I", "S"]
+      channel: ["R", "B", "C", "T"]
+      loan_purpose: ["P", "C", "N", "R"]
+      property_type: ["SF", "PU", "CO", "CP", "MH"]
+      units: [1, 2, 3, 4]
+    performance:
+      modification_flag: ["Y", "P"]
+      assistance_plan: ["F", "R", "T"]
+      payment_deferral_flag: ["C", "P"]
+      mi_cancel_flag: ["Y", "N", "7"]
+  reference: User guide, dq_known_codes
+- {rule_id: CAT-03, tag: STATE_NO_SERIES, table: origination, severity: INFO, action: tag, reference: "T-16, state_fips.yaml"}
+- {rule_id: CAT-04, tag: PLAN_BEFORE_2014, table: performance, severity: WARN, action: tag, limit: settings, reference: "BRL-11"}
+- {rule_id: CAT-05, tag: NAME_VARIANT, table: origination, severity: INFO, action: tag, reference: "T-12, company_mapping.yaml"}
+
+- {rule_id: CRS-01, tag: TERM_DATE_MISMATCH, table: origination, severity: ERROR, action: tag, reference: "User guide"}
+- {rule_id: CRS-02, tag: CLTV_BELOW_LTV, table: origination, severity: ERROR, action: tag, reference: "User guide"}
+- rule_id: CRS-03
+  tag: UPB_PARTS_MISMATCH
+  table: performance
+  severity: ERROR
+  action: tag
+  # Balances are rounded to 1,000 dollars up to this source loan age (T-10).
+  limit: {tolerance: 0.01, rounded_up_to_age: 6, rounded_tolerance: 1000}
+  reference: User guide
+- rule_id: CRS-04
+  tag: LOSS_WRONG_CODE
+  table: performance
+  severity: WARN
+  action: tag
+  # Exit codes that can have an Actual Loss. CRS-05 uses them too.
+  limit: {loss_codes: ["02", "03", "09", "15"]}
+  reference: BRL-03, dq_loss_code
+- {rule_id: CRS-05, tag: LOSS_MISSING_EXPLAINED, table: performance, severity: INFO, action: tag, limit: {last_months: 3}, reference: "T-07"}
+- {rule_id: CRS-05, tag: LOSS_MISSING_UNEXPLAINED, table: performance, severity: ERROR, action: tag, limit: {last_months: 3}, reference: "T-07"}
+- {rule_id: CRS-06, tag: LOSS_PARTS_MISMATCH, table: performance, severity: WARN, action: tag, limit: settings, reference: "ASM-05, O4, dq_loss_parts"}
+- {rule_id: CRS-07, tag: EXIT_DATE_DIFF, table: performance, severity: WARN, action: tag, limit: {months: 1}, reference: "User guide"}
+
+- {rule_id: BUS-01, tag: STATUS_JUMP, table: performance, severity: WARN, action: tag, limit: settings, reference: "BRL-06, O5, dq_status_step"}
+- {rule_id: BUS-02, tag: ORPHAN_PERFORMANCE, table: performance, severity: ERROR, action: quarantine, reference: "T-15, dq_has_origination"}
+- {rule_id: BUS-03, tag: ROW_AFTER_EXIT, table: performance, severity: WARN, action: tag, reference: "dq_exit_last"}
+- {rule_id: BUS-04, tag: MONTH_GAP, table: performance, severity: WARN, action: tag, reference: "BRL-14"}
+- {rule_id: BUS-05, tag: LATE_ENTRY, table: performance, severity: WARN, action: tag, limit: {months: 12}, reference: "BRL-05, O2"}
+- {rule_id: BUS-06, tag: SOURCE_AGE_RESTARTED, table: performance, severity: INFO, action: tag, reference: "T-06, TR-04"}
+- {rule_id: BUS-07, tag: SEGMENT_UNKNOWN, table: origination, severity: INFO, action: count, reference: "BRL-08, R6"}
+- {rule_id: BUS-08, tag: RA_BEFORE_90, table: performance, severity: WARN, action: count, reference: "BRL-01, O3, R6"}
+- {rule_id: BUS-09, tag: CREDIT_EXIT_NOT_90, table: performance, severity: WARN, action: count, reference: "BRL-01, R6"}
+- {rule_id: BUS-10, tag: MI_EXPECTED, table: origination, severity: WARN, action: tag, limit: {ltv_above: 80}, reference: "Industry practice"}

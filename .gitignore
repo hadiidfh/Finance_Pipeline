@@ -37,3 +37,29 @@ env/
 # =========================
 .DS_Store
 Thumbs.db
+
+# =========================
+# Loan files and archives (Freddie Mac does not allow passing them on)
+# =========================
+sample_*.txt
+historical_data*
+*.zip
+*.gz
+
+# =========================
+# Results, caches and tools
+# =========================
+*.log
+*.jar
+*.pbix
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+spark-warehouse/
+metastore_db/
+.local/
+
+# Settings of one computer
+.claude/settings.local.json
