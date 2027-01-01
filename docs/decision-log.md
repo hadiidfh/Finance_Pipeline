@@ -60,7 +60,7 @@ All of them are built and wait for approval.
 | D01 | Getting files into the raw area | `python -m crp add-raw --from <folder>` copies the downloaded files. It never replaces a file that has other content |
 | D02 | Status in `ops.source_manifest` | `sending` before the first message of a file, `sent` for each month after Kafka confirmed it, `loaded` for economic files. An interrupted file is therefore known by its checksum too |
 | D03 | Failed checks and single steps | A complete run stops at its first failed check. Three gates do the same for a step that is started alone and for `--mode measures-only`: Silver needs a complete Bronze, Gold needs a Silver that passed `check-silver` since it was last written, and an export needs a run without any failed blocking check |
-| D04 | A step repeated in the same run | Its results are added again. The latest result counts, and the export holds only that one |
+| D04 | A step repeated in the same run | Its results are added again. The latest result counts, and the export holds only that one. A check that could not run is replaced as soon as it runs in the repeated step, with all vintages of the first attempt |
 | D05 | KPIs | KPI-01 to KPI-05 are rows of `ops.dq_result` with layer `run` and kind `kpi`, so the report needs no extra table |
 | D25 | Two complete runs in one area at the same time | The second one stops at once. The lock is held by the process, so nothing has to be removed after a crash. Single steps do not take it: Airflow allows one active run |
 | D06 | A vintage that is in Silver but not in Gold | The dimensions leave it out, because no measure may show it with 0 loans |

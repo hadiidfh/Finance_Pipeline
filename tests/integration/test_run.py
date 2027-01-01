@@ -234,6 +234,28 @@ def test_measures_without_a_check_are_never_exported(built: Context) -> None:
         gates.require_checked_gold(built, "nobody")
 
 
+def test_a_check_that_could_not_run_is_replaced_when_the_step_is_repeated(make_copy: MakeContext) -> None:
+    """Too little memory, for example. A repeated step for fewer vintages is not enough."""
+    problems = [MemoryError("not enough memory")]
+
+    def made_up_function(ctx: Context) -> list[Check]:
+        for problem in problems:
+            raise problem
+        return [Check("made_up_check", "R0", BLOCK, True, "all is well", vintage=vintage) for vintage in ctx.vintages]
+
+    ctx = make_copy(run_id="built-1")
+    with pytest.raises(CheckFailed, match="made_up_function: The check could not run"):
+        run_checks(ctx, "gold", [made_up_function])
+    problems.clear()
+    run_checks(make_copy(run_id="built-1", vintages=(2015,)), "gold", [made_up_function])
+    with pytest.raises(CheckFailed, match="Nothing is exported: run built-1 has failed blocking checks: made_up_func"):
+        gates.require_checked_gold(ctx, "built-1")
+    run_checks(ctx, "gold", [made_up_function])
+    gates.require_checked_gold(ctx, "built-1")
+    record_kpis(ctx)
+    assert kpis_of(ctx)["KPI-01"][0] is True
+
+
 def test_a_repeated_step_replaces_its_results_in_the_export(make_copy: MakeContext) -> None:
     """Airflow repeats a failed step with the same run identifier. The report shows the last result only."""
     ctx = make_copy(run_id="built-1")
